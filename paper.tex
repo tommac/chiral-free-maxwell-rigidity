@@ -1,0 +1,731 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.2in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[colorlinks,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Dc}{\mathcal{D}_c}
+\newcommand{\Vc}{\mathcal{V}_c}
+\newcommand{\TMax}{T_{\mathrm{Max}}}
+\newcommand{\code}[1]{{\ttfamily\let\codeus\_\def\_{\codeus\allowbreak}#1}}
+
+\title[Why vacuum electrodynamics is transverse and non-birefringent]{Why vacuum electrodynamics is transverse and non-birefringent: a first-order PDE rigidity theorem from Euclidean energy--momentum conservation}
+\author{Tom Maciejewski}
+\address{Independent researcher, New Jersey, USA}
+\email{tommaciejewski4@gmail.com}
+\subjclass[2020]{35Q61, 78A25, 35L45, 70S10}
+\keywords{Maxwell's equations, symmetric hyperbolic systems, Poynting theorem, Maxwell stress
+tensor, divergence constraints, vacuum birefringence, PDE rigidity}
+
+\begin{document}
+
+\begin{abstract}
+The Faraday and Amp\`ere--Maxwell curl equations
+$\partial_t E=c^2\nabla\times B$, $\partial_t B=-\nabla\times E$ already define a well-posed
+$6\times 6$ symmetric hyperbolic system on $\mathbb{R}^{1+3}$ that conserves Poynting's energy
+$\partial_t u+\nabla\cdot S=0$ without requiring the Gauss laws $\nabla\cdot E=0$ and
+$\nabla\cdot B=0$. Working purely in Euclidean $\mathbb{R}\times\mathbb{R}^3$---assuming neither
+Lorentz boosts, nor gauge potentials, nor spatial parity $O(3)$, nor stress-tensor symmetry, nor
+any Maxwell equation a priori---we classify all non-static constant-coefficient $SO(3)$-covariant
+homogeneous first-order Cauchy-constrained linear PDE systems on
+$(E,B)\in C^\infty(\mathbb{R}\times\mathbb{R}^3;\mathbb{R}^6)$ that conserve a positive-definite
+quadratic energy $\partial_t u+\nabla\cdot S=0$ and a nontrivial quadratic momentum
+$\partial_t g+\nabla\cdot T=0$ ($g\not\equiv 0$). We prove four results: (1) all spin-$2$ and
+spin-$1$ spatial constraints are impossible, whereas both spin-$0$ Gauss laws $\nabla\cdot E=0$
+and $\nabla\cdot B=0$ are uniquely forced by momentum conservation; (2) even without parity, an
+explicit upper-triangular Cholesky matrix $C\in GL_2(\mathbb{R})$ maps every such system onto
+the exact four vacuum Maxwell equations with wave speed $c=|\sigma|/\sqrt{\det Q}>0$, forbidding
+chiral vacuum birefringence; (3) stress symmetry $T_{ij}=T_{ji}$, the trace law
+$\operatorname{tr}(T)=\kappa u$, and the sharp causal bound $|S|\le c\,u$ hold automatically;
+and (4) $O(3)$ parity diagonalizes $C$ to a pure choice of units $(\varepsilon_0,\mu_0)$. Four
+counterexamples show that each axiom is sharp.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In empty space without charges or currents, classical electromagnetism is governed by the four
+first-order linear partial differential equations
+\begin{equation}\label{eq:maxwell-si}
+  \nabla\cdot E=0,\qquad
+  \nabla\cdot B=0,\qquad
+  \nabla\times E=-\frac{\partial B}{\partial t},\qquad
+  \nabla\times B=\mu_0\varepsilon_0\frac{\partial E}{\partial t},
+\end{equation}
+for a pair of smooth real vector fields $(E,B)$ on $\mathbb{R}\times\mathbb{R}^3$, with
+propagation speed $c=(\mu_0\varepsilon_0)^{-1/2}$. Viewed as an initial-value problem,
+system~\eqref{eq:maxwell-si} presents a classical structural puzzle. Its last two
+equations---the Faraday and Amp\`ere--Maxwell curl laws---already form a well-posed $6\times 6$
+symmetric hyperbolic system on unconstrained smooth initial data
+$(E_0,B_0)\in C_c^\infty(\mathbb{R}^3;\mathbb{R}^6)$, and along every smooth solution of that
+unconstrained curl system, Poynting's differential energy balance
+\[
+  \frac{\partial}{\partial t}\left(\frac{\varepsilon_0}{2}|E|^2+\frac{1}{2\mu_0}|B|^2\right)
+  +\nabla\cdot\left(\frac{1}{\mu_0}E\times B\right)=0
+\]
+holds identically, without invoking $\nabla\cdot E=0$ or $\nabla\cdot B=0$. Why must a massless
+two-vector theory supplement its hyperbolic evolution with two elliptic involution constraints
+that exclude static longitudinal modes $(E,B)=(-\nabla\phi,-\nabla\psi)$? And if mirror
+reflection symmetry $O(3)$ is relaxed to proper rotations $SO(3)$---permitting chiral couplings
+$\nabla\times E$ in $\partial_t E$, $\nabla\times B$ in $\partial_t B$, and $E\cdot B$ in the
+energy density---can a linear two-vector vacuum exhibit chiral birefringence, propagating left-
+and right-handed circular polarizations at distinct speeds $c_+\ne c_-$?
+
+Prior axiomatic reconstructions of Maxwell's equations introduce substantial relativistic,
+gauge, or matter-coupling structure from the start. Dyson~\cite{Dyson} recorded Feynman's 1948
+derivation of the Lorentz force and the homogeneous pair $\nabla\cdot B=0$,
+$\nabla\times E=-\partial_t B$ from $[x_i,x_j]=0$ and $m[x_i,\dot{x}_j]=i\hbar\delta_{ij}$
+(extended relativistically by Tanimura~\cite{Tanimura}), leaving $\nabla\cdot E=0$ and the
+Amp\`ere--Maxwell law open. Recently, \c{S}lupic~\cite{Slupic} addressed the inhomogeneous half
+of the Feynman--Dyson framework by taking the homogeneous Maxwell equations and the Lorentz
+force as given a priori and imposing quadratic energy--momentum conservation in the presence of
+sources. Kobe~\cite{Kobe78,Kobe80} postulated local $U(1)$ gauge invariance of particle
+mechanics; Heras~\cite{Heras07,Heras09} and Kapu\'scik~\cite{Kapuscik} analyzed retarded
+potentials for $\partial_t\rho+\nabla\cdot J=0$ (presupposing the wave operator $\Box_c$ and
+degenerating to $0=0$ when $\rho=0$ and $J=0$); Majorana~\cite{Majorana},
+Oppenheimer~\cite{Oppenheimer}, Lomont and Moses~\cite{LomontMoses}, and
+Bia\l{}ynicki-Birula~\cite{BialynickiBirula} built the complex Riemann--Silberstein equation
+$i\partial_t F=c\nabla\times F$ from massless spin-$1$ representations of the Poincar\'e group;
+Lipkin~\cite{Lipkin} identified higher-derivative chirality currents \emph{after}
+assuming~\eqref{eq:maxwell-si}; and Hehl and Obukhov~\cite{HehlObukhov} and L\"ammerzahl and
+Hehl~\cite{LammerzahlHehl} assumed $dF=0$, $dH=J$ on a $4$-manifold together with an explicit
+non-birefringence postulate.
+
+Here we prove a purely $(1+3)$-dimensional Euclidean PDE rigidity theorem that assumes none of
+Maxwell's equations, no Lorentz boosts, no gauge potentials or exterior closure, no particle
+couplings, no parity symmetry, no stress-tensor symmetry, and no non-birefringence postulate.
+Table~\ref{tab:ledger} summarizes what is assumed and what is proved.
+
+\begin{table}[ht]
+\centering
+\caption{Axiom and non-circularity ledger for Theorem~\ref{thm:main}.}\label{tab:ledger}
+\begin{tabular}{@{}p{0.37\textwidth}cp{0.45\textwidth}@{}}
+\toprule
+Structure & Assumed? & Status in Theorem~\ref{thm:main} \\
+\midrule
+Lorentz boosts $SO^+(1,3)$ / Minkowski metric & No & Emergent wave speed $c=|\sigma|/\sqrt{\det Q}>0$ \\
+Gauge potential $A_\mu$ or closure $dF=0$ & No & Formulated directly on $(E,B)$ \\
+Any Maxwell curl or divergence equation & No & All four vacuum equations derived \\
+Gauss laws $\nabla\cdot E=0$, $\nabla\cdot B=0$ & No & Forced by momentum law $\partial_t g+\nabla\cdot T=0$ \\
+Formulas for $u$, $S$, $g$, $T$ & No & General $SO(3)$-covariant quadratic forms \\
+Nonvanishing energy flux $S\not\equiv 0$ & No & Proved from non-static evolution and $u>0$ \\
+Stress-tensor symmetry $T_{ij}=T_{ji}$ & No & Proved automatically ($\Rightarrow$ angular momentum) \\
+Absence of birefringence ($c_+=c_-$) & No & Proved via $M=\sigma Q^{-1}J$, $M^2=-c^2 I_2$ \\
+Spatial mirror reflection $O(3)$ & No & Unit-fixing specialization (Corollary~\ref{cor:parity}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Mathematical formulation and main results}
+Consider smooth real vector fields $E,B:\mathbb{R}\times\mathbb{R}^3\to\mathbb{R}^3$ governed by
+a constant-coefficient homogeneous first-order linear PDE system
+\begin{equation}\label{eq:general-pde}
+  \partial_t\begin{pmatrix}E\\ B\end{pmatrix}
+  =\mathcal{M}(\nabla)\begin{pmatrix}E\\ B\end{pmatrix},\qquad
+  \mathcal{C}(\nabla)\begin{pmatrix}E\\ B\end{pmatrix}=0,
+\end{equation}
+where $\mathcal{M}(\nabla):C^\infty(\mathbb{R}^3;\mathbb{R}^6)\to C^\infty(\mathbb{R}^3;\mathbb{R}^6)$
+and $\mathcal{C}(\nabla):C^\infty(\mathbb{R}^3;\mathbb{R}^6)\to C^\infty(\mathbb{R}^3;\mathbb{R}^K)$
+($K\ge 0$) are homogeneous first-order constant-coefficient linear spatial differential
+operators. Let
+\[
+  \Dc:=\bigl\{(E_0,B_0)\in C_c^\infty(\mathbb{R}^3;\mathbb{R}^3\times\mathbb{R}^3):
+  \mathcal{C}(\nabla)(E_0,B_0)=0\bigr\}
+\]
+be the space of admissible compactly supported smooth initial data, with constraint
+compatibility $\mathcal{M}(\nabla)(\Dc)\subseteq\Dc$. Along every $(E_0,B_0)\in\Dc$, the initial
+time derivative is $(\partial_t E,\partial_t B)|_{t=0}:=\mathcal{M}(\nabla)(E_0,B_0)$.
+
+Under a proper rotation $R\in SO(3)$, a vector field $V$ on $\mathbb{R}^3$ transforms via
+$(R\cdot V)(x):=RV(R^T x)$. We impose three axioms on~\eqref{eq:general-pde}:
+\begin{itemize}
+\item[\textbf{(M1)}] \textbf{Proper $SO(3)$ covariance and non-static evolution.} For every
+$R\in SO(3)$, $\mathcal{M}(\nabla)(R\cdot E_0,R\cdot B_0)=(R\cdot\mathcal{M}_1(E_0,B_0),R\cdot\mathcal{M}_2(E_0,B_0))$,
+$(E_0,B_0)\in\Dc\iff(R\cdot E_0,R\cdot B_0)\in\Dc$, and $\mathcal{M}(\nabla)|_{\Dc}\not\equiv 0$.
+\item[\textbf{(M2)}] \textbf{Positive-definite local energy conservation.} There exist an
+$SO(3)$-invariant positive-definite quadratic form $u:\mathbb{R}^3\times\mathbb{R}^3\to\mathbb{R}$
+($u(E,B)>0$ for $(E,B)\ne(0,0)$) and an $SO(3)$-covariant quadratic vector map
+$S:\mathbb{R}^3\times\mathbb{R}^3\to\mathbb{R}^3$ ($S(RE,RB)=RS(E,B)$ for all $R\in SO(3)$) such
+that
+\begin{equation}\label{eq:energy-law}
+  \partial_t u(E,B)+\nabla\cdot S(E,B)=0
+\end{equation}
+holds at $t=0$ for every $(E_0,B_0)\in\Dc$.
+\item[\textbf{(M3)}] \textbf{Nontrivial local momentum conservation.} There exist an
+$SO(3)$-covariant quadratic vector map $g:\mathbb{R}^3\times\mathbb{R}^3\to\mathbb{R}^3$, not
+identically zero on $\Dc$, and an $SO(3)$-covariant quadratic tensor map
+$T:\mathbb{R}^3\times\mathbb{R}^3\to\mathbb{R}^{3\times 3}$, satisfying $T(RE,RB)=RT(E,B)R^T$ for
+all $R\in SO(3)$ (with \emph{no} symmetry assumption $T_{ij}=T_{ji}$), such that
+\begin{equation}\label{eq:momentum-law}
+  \partial_t g_i(E,B)+\sum_{j=1}^3\partial_j T_{ij}(E,B)=0
+  \qquad(i=1,2,3)
+\end{equation}
+holds at $t=0$ for every $(E_0,B_0)\in\Dc$.
+\end{itemize}
+
+\begin{theorem}[Chiral-free Maxwell rigidity, forced transversality, and stress symmetry]\label{thm:main}
+Assume \textbf{(M1)}--\textbf{(M3)}. Then the following four conclusions hold.
+\begin{enumerate}
+\item \emph{(Forced Gauss laws and exclusion of spin-$1$/spin-$2$ constraints.)} The admissible
+data space $\Dc$ is precisely the doubly divergence-free space
+\begin{equation}\label{eq:Dc-exact}
+  \Dc=\bigl\{(E_0,B_0)\in C_c^\infty(\mathbb{R}^3;\mathbb{R}^3\times\mathbb{R}^3):
+  \nabla\cdot E_0=0\ \text{and}\ \nabla\cdot B_0=0\bigr\}.
+\end{equation}
+\item \emph{(Symplectic curl evolution and absence of birefringence.)} There exist a symmetric
+positive-definite matrix $Q=\begin{pmatrix}q_{11}&q_{12}\\ q_{12}&q_{22}\end{pmatrix}\succ 0$ and
+nonzero constants $\sigma,g_0\in\mathbb{R}\setminus\{0\}$ such that
+$u(E,B)=\frac12(q_{11}|E|^2+2q_{12}E\cdot B+q_{22}|B|^2)$, $S(E,B)=\sigma(E\times B)$,
+$g(E,B)=g_0(E\times B)$, and
+\begin{equation}\label{eq:symplectic-curl}
+  \partial_t\begin{pmatrix}E\\ B\end{pmatrix}
+  =M\begin{pmatrix}\nabla\times E\\ \nabla\times B\end{pmatrix},\qquad
+  M=\sigma Q^{-1}J,\qquad
+  J:=\begin{pmatrix}0&1\\ -1&0\end{pmatrix}.
+\end{equation}
+Moreover, $\operatorname{tr}(M)=0$ and $\det(M)=c^2:=\sigma^2/\det Q>0$, so $M^2=-c^2 I_2$;
+both circular polarization helicities satisfy $\omega^2=c^2|k|^2$ with identical speed $c$.
+\item \emph{(Explicit Cholesky equivalence to vacuum Maxwell.)} Putting $s:=\operatorname{sgn}(\sigma)\in\{\pm1\}$,
+the invertible upper-triangular transformation
+\begin{equation}\label{eq:cholesky}
+  \begin{pmatrix}\tilde{E}\\ \tilde{B}\end{pmatrix}
+  =C\begin{pmatrix}E\\ B\end{pmatrix},\qquad
+  C:=\begin{pmatrix}
+    \sqrt{q_{11}} & \dfrac{q_{12}}{\sqrt{q_{11}}} \\[8pt]
+    0 & \dfrac{s}{c}\sqrt{\dfrac{\det Q}{q_{11}}}
+  \end{pmatrix}\in GL_2(\mathbb{R}),
+\end{equation}
+maps~\eqref{eq:general-pde} onto the standard vacuum Maxwell equations
+\[
+  \nabla\cdot\tilde{E}=0,\qquad
+  \nabla\cdot\tilde{B}=0,\qquad
+  \nabla\times\tilde{E}=-\partial_t\tilde{B},\qquad
+  \nabla\times\tilde{B}=\frac{1}{c^2}\partial_t\tilde{E},
+\]
+with $u=\frac12(|\tilde{E}|^2+c^2|\tilde{B}|^2)$ and $S=c^2(\tilde{E}\times\tilde{B})$.
+\item \emph{(Emergent stress symmetry, trace law, and sharp causal speed bound.)} The stress
+tensor $T$ is uniquely determined, is automatically symmetric ($T_{ij}=T_{ji}$, whence local
+angular momentum $x\times g$ obeys $\partial_t(x\times g)_k+\sum_{j=1}^3\partial_j(\epsilon_{klm}x_l T_{mj})=0$),
+and satisfies
+\begin{equation}\label{eq:trace-law}
+  \operatorname{tr}\bigl(T(E,B)\bigr)
+  =\kappa\,u(E,B),\qquad
+  \kappa:=\frac{g_0\sigma}{\det Q}=\frac{g_0 c^2}{\sigma},
+\end{equation}
+yielding Maxwell's stress tensor and $\operatorname{tr}(T)=u$ when $g=S/c^2$ ($\kappa=1$).
+Furthermore, the sharp causal energy-transport inequality
+\begin{equation}\label{eq:causal-bound}
+  |S(E,B)|\le c\,u(E,B)
+\end{equation}
+holds for all $(E,B)\in\mathbb{R}^3\times\mathbb{R}^3$, with equality if and only if
+$|\tilde{E}|=c|\tilde{B}|$ and $\tilde{E}\perp\tilde{B}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Parity specialization in SI units]\label{cor:parity}
+Suppose that, in addition to \textbf{(M1)}--\textbf{(M3)}, the energy density $u$ is invariant
+under spatial inversion $x\mapsto -x$ with $E$ polar ($E'(x)=-E(-x)$) and $B$ axial
+($B'(x)=+B(-x)$). Then $q_{12}=0$. Writing $q_{11}=:\varepsilon_0>0$ and $q_{22}=:\mu_0^{-1}>0$,
+fixing wave speed $c=(\mu_0\varepsilon_0)^{-1/2}$ and orientation $\sigma>0$ forces
+$\sigma=\mu_0^{-1}$, $C=\operatorname{diag}(\sqrt{\varepsilon_0},\sqrt{\varepsilon_0})$, and
+$(E,B)$ itself satisfies~\eqref{eq:maxwell-si}.
+\end{corollary}
+
+\begin{theorem}[Sharpness of the axioms]\label{thm:sharpness}
+Every hypothesis in Theorem~\ref{thm:main} is independent and sharp:
+\begin{enumerate}
+\item \emph{(Dropping \textbf{(M3)}.)} The curl system $\partial_t E=c^2\nabla\times B$,
+$\partial_t B=-\nabla\times E$ with $\mathcal{C}(\nabla)\equiv 0$ (or with only
+$\nabla\cdot B=0$) satisfies \textbf{(M1)} and \textbf{(M2)} with
+$u=\frac12(|E|^2+c^2|B|^2)$ and $S=c^2 E\times B$, admits static longitudinal solutions
+$(E,B)=(-\nabla\phi,0)$ ($\Delta\phi\not\equiv 0$), and admits no nonzero conserved quadratic
+momentum $(g,T)$.
+\item \emph{(Dropping positive-definiteness of $u$ in \textbf{(M2)}.)} The elliptic Cauchy--Riemann
+curl system $\partial_t E=c^2\nabla\times B$, $\partial_t B=+\nabla\times E$ with
+$\nabla\cdot E=\nabla\cdot B=0$ satisfies \textbf{(M1)}, conserves the indefinite density
+$u=\frac12(|E|^2-c^2|B|^2)$ with flux $S=c^2(E\times B)$, and satisfies \textbf{(M3)} with
+$g=E\times B$ and $T_{ij}=E_i E_j-c^2 B_i B_j-\frac12(|E|^2-c^2|B|^2)\delta_{ij}$, while
+having $\det(M)=-c^2<0$ and Hadamard-unstable modes growing as $e^{+c|k|t}$.
+\item \emph{(Dropping $\mathcal{M}(\nabla)|_{\Dc}\not\equiv 0$ in \textbf{(M1)}.)} Both the
+unconstrained static system $\partial_t E=\partial_t B=0$ ($\mathcal{C}\equiv 0$, $S=0$, $T=0$)
+and the static curl-free system $\partial_t E=\partial_t B=0$ with
+$\nabla\times E=\nabla\times B=0$ ($S=\sigma E\times B\not\equiv 0$ since
+$\nabla\cdot(\nabla\phi_1\times\nabla\phi_2)\equiv 0$, $T=0$) satisfy $SO(3)$ covariance,
+\textbf{(M2)}, and \textbf{(M3)} while violating~\eqref{eq:Dc-exact} and~\eqref{eq:symplectic-curl}.
+\item \emph{(Dropping the first-order hypothesis to second-order.)} Decoupled isotropic Lam\'e
+elastodynamics $\partial_t^2 E=c_L^2\nabla(\nabla\cdot E)-c_T^2\nabla\times(\nabla\times E)$
+(and identically for $B$, with $c_L\ne c_T>0$) is $SO(3)$-covariant and conserves
+positive-definite quadratic energy and nonzero momentum while propagating spin-$0$ longitudinal
+waves at speed $c_L$ and spin-$1$ transverse waves at speed $c_T$.
+\end{enumerate}
+\end{theorem}
+
+The proofs use only elementary $3\times 3$ matrix algebra and integration by parts.
+Section~\ref{sec:so3} classifies $SO(3)$-covariant forms and first-order operators;
+Section~\ref{sec:constraints} eliminates spin-$2$ and spin-$1$ constraints;
+Section~\ref{sec:energy} proves~\eqref{eq:symplectic-curl}--\eqref{eq:cholesky}
+and~\eqref{eq:causal-bound}; Section~\ref{sec:momentum} establishes $T=\TMax$, stress symmetry,
+\eqref{eq:trace-law},~\eqref{eq:Dc-exact}, and Corollary~\ref{cor:parity}; and
+Section~\ref{sec:sharpness} verifies Theorem~\ref{thm:sharpness}.
+
+\section{Elementary \texorpdfstring{$SO(3)$}{SO(3)} Classification of Forms and First-Order Operators}\label{sec:so3}
+
+Throughout, $\{e_1,e_2,e_3\}$ denotes the standard basis of $\mathbb{R}^3$, and we use the three
+half-turn rotations
+\[
+  D_1:=\operatorname{diag}(1,-1,-1),\qquad
+  D_2:=\operatorname{diag}(-1,1,-1),\qquad
+  D_3:=\operatorname{diag}(-1,-1,1),
+\]
+all in $SO(3)$, together with the planar rotation
+\[
+  R_{23}(\theta):=\begin{pmatrix}1&0&0\\ 0&\cos\theta&-\sin\theta\\ 0&\sin\theta&\cos\theta\end{pmatrix}\in SO(3),
+\]
+the cyclic basis shift $P\in SO(3)$ ($Pe_1=e_2$, $Pe_2=e_3$, $Pe_3=e_1$), and the $45^\circ$
+rotation $R_{12}(\pi/4)\in SO(3)$ in the $(x_1,x_2)$-plane.
+
+\begin{lemma}[Quadratic $SO(3)$ covariants]\label{lem:quad-so3}
+Let $(E,B)\in\mathbb{R}^3\times\mathbb{R}^3$.
+\begin{enumerate}
+\item Every $SO(3)$-invariant quadratic form $u:\mathbb{R}^3\times\mathbb{R}^3\to\mathbb{R}$
+has the form $u(E,B)=\frac12(q_{11}|E|^2+2q_{12}E\cdot B+q_{22}|B|^2)$, and $u$ is
+positive-definite if and only if $q_{11}>0$ and $\det Q:=q_{11}q_{22}-q_{12}^2>0$.
+\item Every $SO(3)$-covariant quadratic vector map $F:\mathbb{R}^3\times\mathbb{R}^3\to\mathbb{R}^3$
+has the form $F(E,B)=\lambda(E\times B)$ for a unique $\lambda\in\mathbb{R}$.
+\item Every $SO(3)$-covariant quadratic tensor map $T:\mathbb{R}^3\times\mathbb{R}^3\to\mathbb{R}^{3\times 3}$
+has the $7$-parameter form
+\begin{equation}\label{eq:T-7param}
+  T_{ij}(E,B)=\bigl(t_1|E|^2+t_2 E\cdot B+t_3|B|^2\bigr)\delta_{ij}
+  +a_1 E_i E_j+a_2 E_i B_j+a_3 B_i E_j+a_4 B_i B_j.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Given $(E,B)\in\mathbb{R}^3\times\mathbb{R}^3$, choose $R\in SO(3)$ so that $RE=|E|e_1$ and
+$RB=b_1 e_1+b_2 e_2$ with $b_2\ge 0$ (applying $D_1\in SO(3)$ if $b_2<0$). Since $u$ is
+quadratic, $u(E,B)=u(|E|e_1,b_1 e_1+b_2 e_2)$ is homogeneous of degree $2$ in $(|E|,b_1,b_2)$.
+Invariance under $D_1$ gives $u(|E|e_1,b_1 e_1-b_2 e_2)=u(|E|e_1,b_1 e_1+b_2 e_2)$, killing
+linear terms in $b_2$ and leaving a combination of $|E|^2$, $|E|b_1=E\cdot B$, and
+$b_1^2+b_2^2=|B|^2$. Completing the square
+$u=\frac{q_{11}}{2}|E+\frac{q_{12}}{q_{11}}B|^2+\frac{\det Q}{2q_{11}}|B|^2$ shows
+positive-definiteness is equivalent to $q_{11}>0$ and $\det Q>0$.
+
+(2) Write $F(E,B)=F_{11}(E)+F_{12}(E,B)+F_{22}(B)$ with $F_{11},F_{22}$ quadratic and $F_{12}$
+bilinear. For $V=v e_1$, $D_1 V=V$ gives $F_{11}(V)=D_1 F_{11}(V)\in\mathbb{R}e_1$. Applying
+$D_3 V=-V$ and $F_{11}(-V)=F_{11}(V)$ yields
+$F_{11}(V)=F_{11}(D_3 V)=D_3 F_{11}(V)=-F_{11}(V)$, so $F_{11}\equiv 0$ by $SO(3)$ transitivity
+on spheres; similarly $F_{22}\equiv 0$, and polarizing $F_{12}(E+B,E+B)$ shows $F_{12}$ is
+alternating bilinear. Since $D_3 e_1=-e_1$ and $D_3 e_2=-e_2$,
+$F_{12}(e_1,e_2)=F_{12}(-e_1,-e_2)=D_3 F_{12}(e_1,e_2)=\lambda e_3$. Cyclic shifts $P,P^2\in SO(3)$
+give $F_{12}(e_i,e_j)=\lambda(e_i\times e_j)$ for all $i,j$.
+
+(3) Split $T=T^{\mathrm{sym}}+T^{\mathrm{skew}}$. By (2), the dual vector
+$v_k:=\frac12\sum_{i,j}\epsilon_{kij}T^{\mathrm{skew}}_{ij}$ equals $\tau(E\times B)_k$, so
+$T^{\mathrm{skew}}_{ij}=\tau(E_i B_j-B_i E_j)$. For any single-vector $SO(3)$-covariant
+symmetric quadratic map $Y(V)$, $D_1 e_1=e_1$ block-diagonalizes $Y(e_1)$ across $\{1\}$ and
+$\{2,3\}$, and $R_{23}(\theta)$ forces the $\{2,3\}$ block to be scalar, giving
+$Y(V)=t|V|^2 I_3+a V\otimes V$. Applying this to $T^{\mathrm{sym}}(E,0)$, $T^{\mathrm{sym}}(0,B)$,
+and $T^{\mathrm{sym}}(E+B,E+B)-T^{\mathrm{sym}}(E,0)-T^{\mathrm{sym}}(0,B)$ and adding
+$T^{\mathrm{skew}}$ yields~\eqref{eq:T-7param}.
+\end{proof}
+
+Next decompose any gradient matrix $G_{ij}=\partial_j V_i\in\mathbb{R}^{3\times 3}$ into trace,
+skew-symmetric, and symmetric traceless parts:
+\begin{equation}\label{eq:spin-decomp}
+  G=\frac13(\nabla\cdot V)I_3+G^{\mathrm{skew}}+\mathcal{S}V,\qquad
+  (\mathcal{S}V)_{ij}:=\frac12(\partial_j V_i+\partial_i V_j)-\frac13(\nabla\cdot V)\delta_{ij}.
+\end{equation}
+Denote these $SO(3)$-invariant subspaces of $\mathbb{R}^{3\times 3}$ by $W_0=\mathbb{R}I_3$
+($\dim W_0=1$, parametrized by $\nabla\cdot V$), $W_1=\mathfrak{so}(3)$ ($\dim W_1=3$,
+$SO(3)$-isomorphic to $\mathbb{R}^3$ via $\nabla\times V$), and
+$W_2=\operatorname{Sym}_0^2(\mathbb{R}^3)$ ($\dim W_2=5$, parametrized by $\mathcal{S}V$).
+
+\begin{lemma}[Irreducibility and Schur orthogonality of $W_0$, $W_1$, $W_2$]\label{lem:schur}
+Each of $W_0$, $W_1$, and $W_2$ has no proper nonzero $SO(3)$-invariant subspace, and every
+$SO(3)$-equivariant linear map $W_a\to W_b$ ($a\ne b$) vanishes identically. Consequently,
+under \textbf{(M1)}, $\mathcal{M}(\nabla)$ has the pure curl form
+\begin{equation}\label{eq:M-curl}
+  \mathcal{M}(\nabla)\begin{pmatrix}E\\ B\end{pmatrix}
+  =M\begin{pmatrix}\nabla\times E\\ \nabla\times B\end{pmatrix},\qquad
+  M=\begin{pmatrix}m_{11}&m_{12}\\ m_{21}&m_{22}\end{pmatrix}\in\mathbb{R}^{2\times 2},
+\end{equation}
+and $\mathcal{C}(\nabla)(E_0,B_0)=0$ is equivalent to three decoupled homogeneous linear
+subsystems:
+\begin{align}
+  a_{s,1}\,\mathcal{S}E_0+a_{s,2}\,\mathcal{S}B_0&=0 &&(1\le s\le r_2\le 2), \label{eq:c-spin2}\\
+  b_{s,1}\,\nabla\times E_0+b_{s,2}\,\nabla\times B_0&=0 &&(1\le s\le r_1\le 2), \label{eq:c-spin1}\\
+  c_{s,1}\,\nabla\cdot E_0+c_{s,2}\,\nabla\cdot B_0&=0 &&(1\le s\le r_0\le 2). \label{eq:c-spin0}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Irreducibility of $W_0$ ($\dim 1$) and $W_1\cong\mathbb{R}^3$ is immediate. For $W_2$, let
+$U\subseteq W_2$ be a nonzero $SO(3)$-invariant subspace and pick $0\ne Y\in U$. Diagonalizing
+$Y$ via $R\in SO(3)$ gives $Y'=RYR^T=\operatorname{diag}(\lambda_1,\lambda_2,\lambda_3)\in U$
+with $\lambda_1+\lambda_2+\lambda_3=0$ and not all $\lambda_i=0$. Conjugating by $R_{23}(\pi/2)$
+gives $\operatorname{diag}(\lambda_1,\lambda_3,\lambda_2)\in U$; if $\lambda_2\ne\lambda_3$,
+subtracting produces $\operatorname{diag}(0,1,-1)\in U$, while if $\lambda_2=\lambda_3$ then
+$\lambda_1=-2\lambda_2\ne 0$ and permuting axes via $P\in SO(3)$ reduces to the same case.
+Cyclic shifts of $\operatorname{diag}(0,1,-1)$ span the $2$-dimensional diagonal traceless
+subspace, while conjugating $\operatorname{diag}(1,-1,0)\in U$ by $R_{12}(\pi/4)$ gives
+$E_{12}+E_{21}\in U$, and cyclic shifts give $E_{23}+E_{32},E_{31}+E_{13}\in U$, so $U=W_2$.
+
+If $L:W_a\to W_b$ is $SO(3)$-equivariant and $L\ne 0$, irreducibility forces $\ker L=\{0\}$ and
+$\operatorname{im} L=W_b$, impossible for $a\ne b$ since $\dim W_a\ne\dim W_b$. Moreover, every
+$SO(3)$-equivariant endomorphism $L:W_a\to W_a$ is scalar: for $a=1$, $D_1 e_1=e_1$ gives
+$L(e_1)=\mu e_1$ and transitivity gives $L=\mu I_{W_1}$; for $a=2$, invariance under
+$D_1,D_2,D_3$ preserves $E_{23}+E_{32}$ up to a real scalar $\mu$, so $\ker(L-\mu I_{W_2})\ne\{0\}$
+forces $L=\mu I_{W_2}$. Projecting $\mathcal{M}(\nabla)$ and the symbol kernel of
+$\mathcal{C}(\nabla)$ onto $(W_0\otimes\mathbb{R}^2)\oplus(W_1\otimes\mathbb{R}^2)\oplus(W_2\otimes\mathbb{R}^2)$
+yields~\eqref{eq:M-curl}--\eqref{eq:c-spin0}.
+\end{proof}
+
+\section{Exclusion of Spin-\texorpdfstring{$2$}{2} and Spin-\texorpdfstring{$1$}{1} Cauchy Constraints}\label{sec:constraints}
+
+\begin{lemma}[Pointwise traceless-strain identity and jet/helicity witnesses]\label{lem:analytic}
+\begin{enumerate}
+\item For every smooth vector field $W\in C^\infty(\mathbb{R}^3;\mathbb{R}^3)$,
+\begin{equation}\label{eq:korn}
+  |\mathcal{S}W|^2
+  =\frac12|\nabla W|^2+\frac16(\nabla\cdot W)^2
+  +\frac12\nabla\cdot\bigl((W\cdot\nabla)W-(\nabla\cdot W)W\bigr).
+\end{equation}
+In particular, if $W\in C_c^\infty(\mathbb{R}^3;\mathbb{R}^3)$ satisfies $\mathcal{S}W=0$, then
+$W\equiv 0$.
+\item For any $v_0\in\mathbb{R}^3$ and traceless $A\in\mathbb{R}^{3\times 3}$ ($\operatorname{tr}A=0$),
+let $\chi\in C_c^\infty(\mathbb{R}^3)$ satisfy $\chi(x)=1$ for $|x|\le 1$, set
+$P_1(x):=v_0+Ax$, and define
+\[
+  V(x):=\nabla\times\left(\chi(x)\int_0^1 s\,\bigl(P_1(sx)\times x\bigr)\,ds\right).
+\]
+Then $V\in\Vc(\mathbb{R}^3):=\{U\in C_c^\infty(\mathbb{R}^3;\mathbb{R}^3):\nabla\cdot U=0\}$,
+$V(0)=v_0$, and $\nabla V(0)=A$.
+\item There exists $B_*\in\Vc(\mathbb{R}^3)$ with
+$\int_{\mathbb{R}^3}B_*\cdot(\nabla\times B_*)\,dx>0$; hence
+$B_*(x_1)\cdot(\nabla\times B_*)(x_1)>0$ at some $x_1\in\mathbb{R}^3$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Expanding $|\mathcal{S}W|^2=\sum_{i,j=1}^3((\mathcal{S}W)_{ij})^2$ gives
+\[
+  |\mathcal{S}W|^2=\frac12\sum_{i,j=1}^3(\partial_j W_i)^2
+   +\frac12\sum_{i,j=1}^3(\partial_j W_i)(\partial_i W_j)-\frac13(\nabla\cdot W)^2.
+\]
+Summing the product-rule identity
+\[
+  \partial_i(W_j\partial_j W_i-W_i\partial_j W_j)
+  =(\partial_i W_j)(\partial_j W_i)-(\partial_i W_i)(\partial_j W_j)
+   +W_j\partial_i\partial_j W_i-W_i\partial_i\partial_j W_j
+\]
+over $i,j$ cancels the second partials upon exchanging $i\leftrightarrow j$ and gives~\eqref{eq:korn}.
+Integrating~\eqref{eq:korn} over $\mathbb{R}^3$ when $W\in C_c^\infty$ and $\mathcal{S}W=0$
+gives $\int|\nabla W|^2\,dx=0$, so $W\equiv 0$.
+
+(2) Since $\nabla\cdot P_1=\operatorname{tr}A=0$ and $\nabla\cdot x=3$, expanding
+$\nabla\times(P_1(sx)\times x)=2P_1(sx)+s(x\cdot\nabla P_1)(sx)$ gives
+$\nabla\times\int_0^1 s(P_1(sx)\times x)\,ds=\int_0^1\frac{d}{ds}(s^2 P_1(sx))\,ds=P_1(x)$, so
+$V(x)=P_1(x)$ on $|x|<1$ and $\nabla\cdot V=0$ globally.
+
+(3) Take $\chi(x):=e^{-1/(1-|x|^2)}$ for $|x|<1$ and $\chi(x):=0$ for $|x|\ge 1$ ($\chi\in C_c^\infty(\mathbb{R}^3)$),
+$a:=\nabla\times(\chi e_3)\in\Vc(\mathbb{R}^3)$, and $b:=\nabla\times a\in\Vc(\mathbb{R}^3)$.
+Writing $\chi(x)=f(|x|^2)$ with $f'(0)=-e^{-1}$, $b_3(0)=-(\partial_1^2\chi+\partial_2^2\chi)(0)=4e^{-1}>0$,
+so $\|b\|_{L^2}^2>0$. Under $x\mapsto -x$, $a$ is odd, $b$ is even, and $\nabla\times b$ is
+odd, so $a\cdot b$ and $b\cdot(\nabla\times b)$ integrate to $0$. Putting $B_*:=a+b\in\Vc(\mathbb{R}^3)$
+and integrating by parts gives
+$\int_{\mathbb{R}^3}B_*\cdot(\nabla\times B_*)\,dx=\|b\|_{L^2}^2+\int_{\mathbb{R}^3}a\cdot(\nabla\times b)\,dx=2\|b\|_{L^2}^2>0$.
+\end{proof}
+
+\begin{proposition}[Elimination of spin-$2$ and spin-$1$ constraints]\label{prop:no-spin12}
+Assume \textbf{(M1)}--\textbf{(M3)}. In Lemma~\ref{lem:schur}, $r_2=0$ and $r_1=0$; hence
+$\Vc(\mathbb{R}^3)\times\Vc(\mathbb{R}^3)\subseteq\Dc$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:quad-so3}(2), $S(E,B)=\sigma(E\times B)$ and $g(E,B)=g_0(E\times B)$, with
+$g_0\ne 0$ and $E_0\times B_0\not\equiv 0$ on $\Dc$ by \textbf{(M3)}.
+
+If $r_2\ge 1$, then $a_1\mathcal{S}E_0+a_2\mathcal{S}B_0=0$ on $\Dc$ for some $(a_1,a_2)\ne(0,0)$.
+By Lemma~\ref{lem:analytic}(1), $a_1 E_0+a_2 B_0\equiv 0$ on $\Dc$, forcing
+$E_0\times B_0\equiv 0$, contradicting \textbf{(M3)}. Thus $r_2=0$.
+
+If $r_1=2$, then $\nabla\times E_0=\nabla\times B_0=0$ on $\Dc$, so
+$\mathcal{M}(\nabla)(E_0,B_0)=M(\nabla\times E_0,\nabla\times B_0)\equiv(0,0)$ on $\Dc$,
+contradicting \textbf{(M1)}.
+
+Suppose finally that $r_1=1$, so $b_1\nabla\times E_0+b_2\nabla\times B_0=0$ on $\Dc$ with
+$(b_1,b_2)\ne(0,0)$. Swapping $E\leftrightarrow B$ if $b_1=0$ and setting
+$E'=E+(b_2/b_1)B$, $B'=B$ (preserving \textbf{(M1)}--\textbf{(M3)} with $Q'\succ 0$ and $M'$),
+we obtain $\nabla\times E'_0=0$ on $\Dc$. Since $r_2=0$, $(0,B_0)\in\Dc$ for all
+$B_0\in\Vc(\mathbb{R}^3)$. Constraint compatibility $\mathcal{M}'(\nabla)(\Dc)\subseteq\Dc$ on
+$(0,B_0)$ gives $0=\nabla\times(m'_{12}\nabla\times B_0)=-m'_{12}\Delta B_0$ for all
+$B_0\in\Vc(\mathbb{R}^3)$, so $m'_{12}=0$. Next evaluate~\eqref{eq:energy-law} on
+$(0,B_*)\in\Dc$ from Lemma~\ref{lem:analytic}(3): $S'(0,B_*)\equiv 0$, while $m'_{12}=0$ gives
+$\partial_t E'|_{t=0}=0$ and $\partial_t B'|_{t=0}=m'_{22}\nabla\times B_*$, so at $x_1$,
+$0=q'_{22}m'_{22}B_*(x_1)\cdot(\nabla\times B_*)(x_1)$. Since $q'_{22}=2u'(0,e_1)>0$,
+$m'_{22}=0$. With $m'_{12}=m'_{22}=0$ and $\nabla\times E'_0=0$ on $\Dc$,
+$\mathcal{M}'(\nabla)|_{\Dc}\equiv 0$, contradicting \textbf{(M1)}. Thus $r_1=0$.
+\end{proof}
+
+\section{Symplectic Curl Evolution, Non-Birefringence, and Cholesky Equivalence}\label{sec:energy}
+
+\begin{proof}[Proof of Parts~\textup{(2)} and~\textup{(3)} of Theorem~\ref{thm:main}]
+Proposition~\ref{prop:no-spin12} implies that $\Vc(\mathbb{R}^3)\times\Vc(\mathbb{R}^3)$ is
+contained in $\Dc$. Setting $X_1:=E_0$ and $X_2:=B_0$ in $\Vc(\mathbb{R}^3)$ and using~\eqref{eq:M-curl}
+together with
+\[
+  \nabla\cdot(X_1\times X_2)=X_2\cdot(\nabla\times X_1)-X_1\cdot(\nabla\times X_2),
+\]
+equation~\eqref{eq:energy-law} expands to
+\begin{equation}\label{eq:energy-jet}
+  0=\partial_t u+\nabla\cdot S
+  =\sum_{a,b=1}^2 X_a\cdot\bigl((QM)_{ab}-\sigma J_{ab}\bigr)(\nabla\times X_b),
+  \qquad J=\begin{pmatrix}0&1\\ -1&0\end{pmatrix}.
+\end{equation}
+For any $v_1,v_2,\omega_1,\omega_2\in\mathbb{R}^3$, $A_b x:=\frac12\omega_b\times x$ has
+$\operatorname{tr}A_b=0$ and $\nabla\times(A_b x)=\omega_b$, so Lemma~\ref{lem:analytic}(2)
+realizes $X_a(0)=v_a$ and $(\nabla\times X_b)(0)=\omega_b$ in $\Vc(\mathbb{R}^3)\times\Vc(\mathbb{R}^3)$.
+Evaluating~\eqref{eq:energy-jet} at $x=0$ forces $QM=\sigma J$, hence $M=\sigma Q^{-1}J$. Since
+$Q\succ 0$ is invertible and $\mathcal{M}(\nabla)\not\equiv 0$ by \textbf{(M1)}, $\sigma\ne 0$.
+
+Because $(Q^{-1})^T=Q^{-1}$ and $J^T=-J$,
+$\operatorname{tr}(Q^{-1}J)=\operatorname{tr}((Q^{-1}J)^T)=-\operatorname{tr}(JQ^{-1})=-\operatorname{tr}(Q^{-1}J)$,
+so $\operatorname{tr}(M)=0$, while $\det(M)=\sigma^2/\det Q=:c^2>0$. By Cayley--Hamilton,
+$M^2=-c^2 I_2$. On circularly polarized plane waves
+$(E,B)=(\hat{E},\hat{B})e^{i(k\cdot x-\omega t)}$ ($ik\times\hat{V}=\pm|k|\hat{V}$,
+$\hat{V}\perp k$),~\eqref{eq:symplectic-curl} gives $-i\omega(\hat{E},\hat{B})^T=\pm|k|M(\hat{E},\hat{B})^T$;
+squaring yields $\omega^2=c^2|k|^2$ for both helicities.
+
+Setting $s:=\operatorname{sgn}(\sigma)\in\{\pm1\}$ ($\sigma=sc\sqrt{\det Q}$), $C$ in~\eqref{eq:cholesky}
+has $\det C=(s/c)\sqrt{\det Q}=\sigma/c^2\ne 0$ and satisfies
+\[
+  C^T\begin{pmatrix}1&0\\ 0&c^2\end{pmatrix}C
+  =\begin{pmatrix}\sqrt{q_{11}}&0\\ \frac{q_{12}}{\sqrt{q_{11}}}&\frac{s}{c}\sqrt{\frac{\det Q}{q_{11}}}\end{pmatrix}
+   \begin{pmatrix}\sqrt{q_{11}}&\frac{q_{12}}{\sqrt{q_{11}}}\\ 0&sc\sqrt{\frac{\det Q}{q_{11}}}\end{pmatrix}
+  =\begin{pmatrix}q_{11}&q_{12}\\ q_{12}&\frac{q_{12}^2+\det Q}{q_{11}}\end{pmatrix}=Q,
+\]
+so $u=\frac12(|\tilde{E}|^2+c^2|\tilde{B}|^2)$, and
+$\tilde{E}\times\tilde{B}=(\det C)(E\times B)=(\sigma/c^2)(E\times B)$ gives
+$S=c^2(\tilde{E}\times\tilde{B})$. Using $Q^{-1}=C^{-1}\operatorname{diag}(1,c^{-2})C^{-T}$ and
+$C^{-T}JC^{-1}=(\det C)^{-1}J$, we find
+\[
+  CMC^{-1}
+  =\frac{\sigma}{\det C}\begin{pmatrix}1&0\\ 0&c^{-2}\end{pmatrix}\begin{pmatrix}0&1\\ -1&0\end{pmatrix}
+  =\begin{pmatrix}0&c^2\\ -1&0\end{pmatrix},
+\]
+giving $\partial_t\tilde{E}=c^2\nabla\times\tilde{B}$ and $\partial_t\tilde{B}=-\nabla\times\tilde{E}$.
+Finally,
+\[
+  c\,u(E,B)=\frac{c}{2}\bigl(|\tilde{E}|^2+c^2|\tilde{B}|^2\bigr)
+  \ge c^2|\tilde{E}|\,|\tilde{B}|
+  \ge c^2|\tilde{E}\times\tilde{B}|=|S(E,B)|,
+\]
+with equality if and only if $|\tilde{E}|=c|\tilde{B}|$ and $\tilde{E}\perp\tilde{B}$.
+\end{proof}
+
+\section{Momentum Conservation Forces Both Gauss Laws and Stress Symmetry}\label{sec:momentum}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}\textup{(1),(4)} and Corollary~\ref{cor:parity}]
+In the Cholesky variables $(\tilde{E},\tilde{B})=C(E,B)$, we have
+$g=\tilde{g}_0(\tilde{E}\times\tilde{B})$ with $\tilde{g}_0:=g_0/\det C\ne 0$, and $T$ takes
+the $7$-parameter form~\eqref{eq:T-7param} in $(\tilde{E},\tilde{B})$ with scalar coefficients
+$\tilde{t}_1,\tilde{t}_2,\tilde{t}_3$ and $\tilde{a}_1,\tilde{a}_2,\tilde{a}_3,\tilde{a}_4$.
+Defining $(\nabla\cdot(V\otimes W))_i:=\sum_{j=1}^3\partial_j(V_i W_j)$ and applying the
+identity
+\[
+  V\times(\nabla\times V)=\frac12\nabla(|V|^2)-\nabla\cdot(V\otimes V)+V(\nabla\cdot V)
+\]
+along $\partial_t\tilde{E}=c^2\nabla\times\tilde{B}$ and
+$\partial_t\tilde{B}=-\nabla\times\tilde{E}$ yields
+\begin{equation}\label{eq:dtg-decomp}
+  \partial_t g
+  =\tilde{g}_0\bigl(c^2(\nabla\times\tilde{B})\times\tilde{B}-\tilde{E}\times(\nabla\times\tilde{E})\bigr)
+  =-\nabla\cdot\TMax-\tilde{g}_0\tilde{E}(\nabla\cdot\tilde{E})
+   -\tilde{g}_0 c^2\tilde{B}(\nabla\cdot\tilde{B}),
+\end{equation}
+where $(\TMax)_{ij}:=\tilde{g}_0[\frac12(|\tilde{E}|^2+c^2|\tilde{B}|^2)\delta_{ij}-\tilde{E}_i\tilde{E}_j-c^2\tilde{B}_i\tilde{B}_j]$.
+Putting $\Delta T:=T-\TMax$ with difference coefficients $(\delta t_1,\dots,\delta a_4)$,
+\eqref{eq:momentum-law} becomes
+\begin{equation}\label{eq:spatial-mom}
+  \nabla\cdot(\Delta T)
+  =\tilde{g}_0\tilde{E}(\nabla\cdot\tilde{E})
+   +\tilde{g}_0 c^2\tilde{B}(\nabla\cdot\tilde{B})
+  \qquad\text{for all }(\tilde{E},\tilde{B})\in C(\Dc).
+\end{equation}
+
+\emph{Step 1: $\Delta T\equiv 0$, stress symmetry, and~\eqref{eq:trace-law}.}
+Restrict~\eqref{eq:spatial-mom} to $\Vc(\mathbb{R}^3)\times\Vc(\mathbb{R}^3)\subseteq C(\Dc)$,
+where the right-hand side vanishes and arbitrary $\tilde{E}(0),\tilde{B}(0)\in\mathbb{R}^3$ and
+traceless $A_E=\nabla\tilde{E}(0)$, $A_B=\nabla\tilde{B}(0)$ can be prescribed by
+Lemma~\ref{lem:analytic}(2):
+\[
+\begin{aligned}
+  2\delta t_1 A_E^T\tilde{E}&+\delta a_1 A_E\tilde{E}
+  +\delta t_2\bigl(A_E^T\tilde{B}+A_B^T\tilde{E}\bigr)
+  +\delta a_2 A_E\tilde{B}\\
+  &+\delta a_3 A_B\tilde{E}+2\delta t_3 A_B^T\tilde{B}+\delta a_4 A_B\tilde{B}=0.
+\end{aligned}
+\]
+Setting $\tilde{B}=0,\tilde{E}=e_1$ with $A_E=E_{21}$ and $A_E=E_{12}$ gives
+$\delta a_1=\delta t_1=0$; symmetrically $\tilde{E}=0,\tilde{B}=e_1$ gives
+$\delta a_4=\delta t_3=0$. Setting $\tilde{E}=e_1,\tilde{B}=e_2$ with $(A_E,A_B)=(E_{32},0)$,
+$(E_{23},0)$, and $(0,E_{31})$ gives $\delta a_2=\delta t_2=\delta a_3=0$. Hence $T=\TMax$,
+which is symmetric in $(i,j)$ (conserving angular momentum $x\times g$) and has trace
+$\operatorname{tr}(T)=\tilde{g}_0 u=(g_0\sigma/\det Q)u$.
+
+\emph{Step 2: Both Gauss laws are forced.}
+Inserting $\Delta T\equiv 0$ into~\eqref{eq:spatial-mom} leaves
+$\tilde{g}_0(\tilde{E}(\nabla\cdot\tilde{E})+c^2\tilde{B}(\nabla\cdot\tilde{B}))=0$ on $C(\Dc)$.
+If $r_0\le 1$, some nonzero $(\beta_1,\beta_2)\in\mathbb{R}^2\setminus\{(0,0)\}$ satisfies the
+$r_0$ divergence relation(s), so $(\tilde{E},\tilde{B})=(\beta_1\nabla\chi,\beta_2\nabla\chi)\in C(\Dc)$
+for the bump $\chi\in C_c^\infty(\mathbb{R}^3)$ of Lemma~\ref{lem:analytic}(3). On $0<|x|<1$, $\nabla\chi\ne 0$
+everywhere and $\Delta\chi(x_0)\ne 0$ at some $x_0$, yielding
+$\tilde{g}_0(\beta_1^2+c^2\beta_2^2)\Delta\chi(x_0)\nabla\chi(x_0)=0$, a contradiction. Thus
+$r_0=2$, forcing $\nabla\cdot\tilde{E}=\nabla\cdot\tilde{B}=0$ and hence
+$\nabla\cdot E=\nabla\cdot B=0$ on $\Dc$.
+
+For Corollary~\ref{cor:parity}, $u(-E,B)=u(E,B)$ forces $q_{12}=0$; setting
+$q_{11}=\varepsilon_0$, $q_{22}=\mu_0^{-1}$, $\sigma>0$, and $c=(\mu_0\varepsilon_0)^{-1/2}$
+gives $\sigma=\mu_0^{-1}$ and $C=\operatorname{diag}(\sqrt{\varepsilon_0},\sqrt{\varepsilon_0})$,
+recovering~\eqref{eq:maxwell-si}.
+\end{proof}
+
+\section{Independence and Sharpness of the Axioms}\label{sec:sharpness}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharpness}]
+(1) For $\partial_t E=c^2\nabla\times B$, $\partial_t B=-\nabla\times E$ with $r_0\le 1$,
+$\partial_t u+\nabla\cdot S=0$ holds identically on $C_c^\infty(\mathbb{R}^3;\mathbb{R}^6)$,
+$(-\nabla\phi,0)$ is a static longitudinal solution, and Step~2 of Section~\ref{sec:momentum}
+proves $g_0=0$.
+
+(2) For $\partial_t E=c^2\nabla\times B$, $\partial_t B=+\nabla\times E$ on
+$\nabla\cdot E=\nabla\cdot B=0$, put $u=\frac12(|E|^2-c^2|B|^2)$, $S=c^2(E\times B)$,
+$g=E\times B$, and $T_{ij}=E_i E_j-c^2 B_i B_j-\frac12(|E|^2-c^2|B|^2)\delta_{ij}$. Direct
+differentiation gives $\partial_t u+\nabla\cdot S=0$ and $\partial_t g+\nabla\cdot T=0$, while
+$\det(M)=-c^2<0$ yields unstable modes $e^{ik\cdot x+c|k|t}$ when $ik\times\hat{B}=|k|\hat{B}$
+and $\hat{E}=c\hat{B}$.
+
+(3) On $\partial_t E=\partial_t B=0$ with $\nabla\times E=\nabla\times B=0$, every pair
+$(\nabla\phi_1,\nabla\phi_2)$ ($\phi_1,\phi_2\in C_c^\infty(\mathbb{R}^3)$) is admissible;
+$\partial_t u=0$ and $\nabla\cdot(\sigma\nabla\phi_1\times\nabla\phi_2)=0$ hold with
+$S\not\equiv 0$, and $\partial_t g+\nabla\cdot 0=0$ holds for $g=g_0 E\times B\not\equiv 0$.
+
+(4) For a single smooth vector field $E$ solving the second-order isotropic Lam\'e equation
+$\partial_t^2 E=c_L^2\nabla(\nabla\cdot E)-c_T^2\nabla\times(\nabla\times E)$ ($c_L\ne c_T>0$),
+put $\mathcal{L}_E:=\frac12|\partial_t E|^2-\frac{c_L^2}{2}(\nabla\cdot E)^2-\frac{c_T^2}{2}|\nabla\times E|^2$.
+Direct differentiation along the PDE verifies $\partial_t u_E+\nabla\cdot S_E=0$ for the
+positive-definite density
+$u_E:=\frac12|\partial_t E|^2+\frac{c_L^2}{2}(\nabla\cdot E)^2+\frac{c_T^2}{2}|\nabla\times E|^2$
+and flux $S_E:=-c_L^2(\nabla\cdot E)\partial_t E+c_T^2(\nabla\times E)\times\partial_t E$, as
+well as $\partial_t g_{E,k}+\sum_{j=1}^3\partial_j T_{E,kj}=0$ for
+$g_{E,k}:=-\sum_{i=1}^3(\partial_t E_i)\partial_k E_i$ and
+\[
+  T_{E,kj}:=\mathcal{L}_E\delta_{kj}+c_L^2(\nabla\cdot E)\partial_k E_j
+   -c_T^2\bigl((\nabla\times E)\times\partial_k E\bigr)_j,
+\]
+while longitudinal waves $k\cos(k\cdot x-c_L|k|t)$ and transverse waves
+$(e_1\times k)\cos(k\cdot x-c_T|k|t)$ travel at speeds $c_L\ne c_T$. Taking two decoupled copies
+for $E$ and $B$ completes the proof.
+\end{proof}
+
+\begin{remark}[Code and verification archive]
+All proofs in Sections~\ref{sec:so3}--\ref{sec:sharpness} are self-contained pen-and-paper
+arguments. The standalone Python~3 script \code{anc/verify.py} (standard library only)
+independently verifies~\eqref{eq:korn}, the $1$-jet and helicity witnesses, $CMC^{-1}$, the
+vanishing of $g_0$ when $r_0\le 1$, stress symmetry and~\eqref{eq:trace-law} when $r_0=2$,
+and Theorem~\ref{thm:sharpness}. The source, verification script, and output log are archived at
+\href{https://doi.org/10.5281/zenodo.24902767}{doi:10.5281/\allowbreak zenodo.\allowbreak 24902767}
+and \url{https://github.com/tommac/chiral-free-maxwell-rigidity}.
+\end{remark}
+
+\begin{thebibliography}{99}
+
+\bibitem{BialynickiBirula}
+I.~Bia\l{}ynicki-Birula, Photon wave function, in \emph{Progress in Optics}, Vol.~36,
+E.~Wolf (ed.), Elsevier, Amsterdam, 1996, pp.~245--294,
+\href{https://doi.org/10.1016/S0079-6638(08)70316-0}{doi:10.1016/\allowbreak S0079-6638(08)\allowbreak 70316-0}.
+
+\bibitem{Dyson}
+F.~J. Dyson, Feynman's proof of the Maxwell equations, \emph{Amer.\ J.\ Phys.} \textbf{58}
+(1990), 209--211,
+\href{https://doi.org/10.1119/1.16188}{doi:10.1119/\allowbreak 1.16188}.
+
+\bibitem{HehlObukhov}
+F.~W. Hehl and Y.~N. Obukhov, \emph{Foundations of Classical Electrodynamics: Charge, Flux,
+and Metric}, Birkh\"auser, Boston, 2003,
+\href{https://doi.org/10.1007/978-1-4612-0051-2}{doi:10.1007/\allowbreak 978-1-4612-0051-2}.
+
+\bibitem{Heras07}
+J.~A. Heras, Can Maxwell's equations be obtained from the continuity equation?,
+\emph{Amer.\ J.\ Phys.} \textbf{75} (2007), 652--657,
+\href{https://doi.org/10.1119/1.2739570}{doi:10.1119/\allowbreak 1.2739570}.
+
+\bibitem{Heras09}
+J.~A. Heras, How to obtain the covariant form of Maxwell's equations from the continuity
+equation, \emph{Eur.\ J.\ Phys.} \textbf{30} (2009), 845--854,
+\href{https://doi.org/10.1088/0143-0807/30/4/017}{doi:10.1088/\allowbreak 0143-0807/\allowbreak 30/4/017}.
+
+\bibitem{Kapuscik}
+E.~Kapu\'scik, Comment on ``Can Maxwell's equations be obtained from the continuity
+equation?'' by J.~A. Heras, \emph{Amer.\ J.\ Phys.} \textbf{77} (2009), 754--755,
+\href{https://doi.org/10.1119/1.3039030}{doi:10.1119/\allowbreak 1.3039030}.
+
+\bibitem{Kobe78}
+D.~H. Kobe, Derivation of Maxwell's equations from the local gauge invariance of quantum
+mechanics, \emph{Amer.\ J.\ Phys.} \textbf{46} (1978), 342--348,
+\href{https://doi.org/10.1119/1.11327}{doi:10.1119/\allowbreak 1.11327}.
+
+\bibitem{Kobe80}
+D.~H. Kobe, Derivation of Maxwell's equations from the gauge invariance of classical
+mechanics, \emph{Amer.\ J.\ Phys.} \textbf{48} (1980), 348--353,
+\href{https://doi.org/10.1119/1.12094}{doi:10.1119/\allowbreak 1.12094}.
+
+\bibitem{LammerzahlHehl}
+C.~L\"ammerzahl and F.~W. Hehl, Riemannian light cone from vanishing birefringence in
+premetric vacuum electrodynamics, \emph{Phys.\ Rev.\ D} \textbf{70} (2004), 105022,
+\href{https://doi.org/10.1103/PhysRevD.70.105022}{doi:10.1103/\allowbreak PhysRevD.70.105022}.
+
+\bibitem{Lipkin}
+D.~M. Lipkin, Existence of a new conservation law in electromagnetic theory,
+\emph{J.\ Math.\ Phys.} \textbf{5} (1964), 696--700,
+\href{https://doi.org/10.1063/1.1704165}{doi:10.1063/\allowbreak 1.1704165}.
+
+\bibitem{LomontMoses}
+J.~S. Lomont and H.~E. Moses, Simple realizations of the infinitesimal generators of the
+proper orthochronous inhomogeneous Lorentz group for mass zero, \emph{J.\ Math.\ Phys.}
+\textbf{3} (1962), 405--408,
+\href{https://doi.org/10.1063/1.1724240}{doi:10.1063/\allowbreak 1.1724240}.
+
+\bibitem{Majorana}
+R.~Mignani, E.~Recami, and M.~Baldo, About a Dirac-like equation for the photon according to
+Ettore Majorana, \emph{Lett.\ Nuovo Cimento} \textbf{11} (1974), 568--572,
+\href{https://doi.org/10.1007/BF02812391}{doi:10.1007/\allowbreak BF02812391}.
+
+\bibitem{Oppenheimer}
+J.~R. Oppenheimer, Note on light quanta and the electromagnetic field, \emph{Phys.\ Rev.}
+\textbf{38} (1931), 725--746,
+\href{https://doi.org/10.1103/PhysRev.38.725}{doi:10.1103/\allowbreak PhysRev.38.725}.
+
+\bibitem{Slupic}
+V.~O. \c{S}lupic, The Feynman--Dyson argument extended to the inhomogeneous Maxwell
+equations, preprint, November 2026,
+\href{https://arxiv.org/abs/2611.13999}{arXiv:2611.13999}.
+
+\bibitem{Tanimura}
+S.~Tanimura, Relativistic generalization and extension to the non-Abelian gauge theory of
+Feynman's proof of the Maxwell equations, \emph{Ann.\ Physics} \textbf{220} (1992), 229--247,
+\href{https://doi.org/10.1016/0003-4916(92)90362-P}{doi:10.1016/\allowbreak 0003-4916(92)\allowbreak 90362-P}.
+
+\end{thebibliography}
+
+\end{document}

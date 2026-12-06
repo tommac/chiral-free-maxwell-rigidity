@@ -1,0 +1,7 @@
+$ python3 anc/verify.py
+[OK] 1. Exact rational pointwise Korn-traceless divergence identity verified.
+[OK] 2. Exact divergence-free 1-jet realization and helicity witness verified.
+[OK] 3. Symplectic curl identity M^2 = -c^2 I_2 and Cholesky isomorphism verified.
+[OK] 4. Forced Gauss laws (0/1-div => g0=0), stress symmetry, and trace law verified.
+[OK] 5. Exact rational sharpness counterexamples (elliptic CR and Lame) verified.
+ALL CHECKS PASSED.
