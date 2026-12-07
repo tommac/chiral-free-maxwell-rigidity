@@ -1,7 +1,8 @@
 $ python3 anc/verify.py
-[OK] 1. Exact rational pointwise Korn-traceless divergence identity verified.
-[OK] 2. Exact divergence-free 1-jet realization and helicity witness verified.
-[OK] 3. Symplectic curl identity M^2 = -c^2 I_2 and Cholesky isomorphism verified.
-[OK] 4. Forced Gauss laws (0/1-div => g0=0), stress symmetry, and trace law verified.
-[OK] 5. Exact rational sharpness counterexamples (elliptic CR and Lame) verified.
+Runtime: Python 3.14.6 (macOS-26.7.3-arm64-arm-64bit-Mach-O)
+[PASS] 1. Symbolic 30-var Korn identity and 14-var Poincare solenoidal 1-jet formula over Q.
+[PASS] 2. Exact SO(3) rank-18 check: zero alternating-input symmetric-output tensors.
+[PASS] 3. Symbolic M^2 = -c^2 I_2 over Q[Q,sig] and Cholesky conjugation (float res=1.11e-16).
+[PASS] 4. Symbolic 26-var momentum-residual identity and rank-7 explicit solenoidal jet elimination.
+[PASS] 5. Symbolic verification of all fixed-class sharpness examples and 41-var Lame comparison.
 ALL CHECKS PASSED.

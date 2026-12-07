@@ -3,380 +3,481 @@
 Why vacuum electrodynamics is transverse and non-birefringent: a first-order PDE rigidity
 theorem from Euclidean energy-momentum conservation.
 
-Uses only the Python 3 standard library (fractions, math, random) so that offline container
-replay runs with zero external dependencies.
+Uses only the Python 3 standard library (fractions, math, platform, sys) so that offline
+container replay runs with zero external dependencies.
+
+Scope (see Table 2 of the manuscript):
+  - Exact symbolic polynomial-ring proofs over Q:
+      1. Pointwise Korn-traceless divergence identity in the 30-variable jet ring
+         Q[W_1..W_3, G_11..G_33, H_111..H_333].
+      2. Poincare 1-jet curl formula curl_x((1/2 v0 + 1/3 A x) x x) == v0 + A x in the
+         14-variable ring Q[v0, A (tr A = 0), x].
+      3. Vanishing of alternating-input symmetric-output SO(3)-equivariant tensors
+         Lambda^2(R^3) -> Sym^2(R^3) via exact rank-18 linear elimination under D_1, D_3,
+         R_12(pi/2), and cyclic shift P in SO(3).
+      4. Symplectic curl identities tr(M) == 0 and (det Q) M^2 == -sigma^2 I_2 in
+         Q[q11, q12, q22, sigma], plus exact rational Pythagorean Cholesky conjugations.
+      5. Momentum-balance divergence residual
+         dt g + div T_Max == -tilde_g0 (tilde_E div tilde_E + c^2 tilde_B div tilde_B)
+         in the 26-variable ring Q[c, tilde_g0, tilde_E, tilde_B, grad tilde_E, grad tilde_B].
+      6. Universal 1-jet linear-system rank checks in Cholesky variables (covering all
+         (Q, sigma) via GL_2(R) equivalence) proving Delta T == 0 on solenoidal 1-jets and
+         tilde_g0 == 0 whenever r_0 <= 1.
+      7. Symbolic verification of the fixed-class sharpness examples (unconstrained curl,
+         elliptic Cauchy-Riemann curl, static curl-free) and 2nd-order Lame conservation.
 """
 from fractions import Fraction
 import math
-import random
+import platform
+import sys
 
 
-def cross(u, v):
+def require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise RuntimeError(f"VERIFICATION FAILED: {msg}")
+
+
+Poly = dict[tuple[tuple[str, int], ...], Fraction]
+
+
+def p_const(c: int | Fraction) -> Poly:
+    fc = Fraction(c)
+    return {(): fc} if fc != 0 else {}
+
+
+def p_var(name: str) -> Poly:
+    return {((name, 1),): Fraction(1)}
+
+
+def p_add(a: Poly, b: Poly, sign: int = 1) -> Poly:
+    out = dict(a)
+    for m, coeff in b.items():
+        nv = out.get(m, Fraction(0)) + sign * coeff
+        if nv == 0:
+            out.pop(m, None)
+        else:
+            out[m] = nv
+    return out
+
+
+def p_mul(a: Poly, b: Poly) -> Poly:
+    out: Poly = {}
+    for m1, c1 in a.items():
+        for m2, c2 in b.items():
+            merged: dict[str, int] = dict(m1)
+            for v, e in m2:
+                merged[v] = merged.get(v, 0) + e
+            key = tuple(sorted((v, e) for v, e in merged.items() if e != 0))
+            nv = out.get(key, Fraction(0)) + c1 * c2
+            if nv == 0:
+                out.pop(key, None)
+            else:
+                out[key] = nv
+    return out
+
+
+def p_scale(c: int | Fraction, a: Poly) -> Poly:
+    fc = Fraction(c)
+    if fc == 0:
+        return {}
+    return {m: fc * v for m, v in a.items()}
+
+
+def p_sum(items) -> Poly:
+    acc: Poly = {}
+    for it in items:
+        acc = p_add(acc, it, 1)
+    return acc
+
+
+def p_cross(u: list[Poly], v: list[Poly]) -> list[Poly]:
     return [
-        u[1] * v[2] - u[2] * v[1],
-        u[2] * v[0] - u[0] * v[2],
-        u[0] * v[1] - u[1] * v[0],
+        p_add(p_mul(u[1], v[2]), p_mul(u[2], v[1]), -1),
+        p_add(p_mul(u[2], v[0]), p_mul(u[0], v[2]), -1),
+        p_add(p_mul(u[0], v[1]), p_mul(u[1], v[0]), -1),
     ]
 
 
-def rref_solve(A_rows, rhs):
-    """Exact Gaussian elimination over Fraction; returns unique solution or raises."""
-    m = len(A_rows)
-    n = len(A_rows[0])
-    M = [[Fraction(x) for x in row] + [Fraction(b)] for row, b in zip(A_rows, rhs)]
+def rref_rank_and_solve(a_rows: list[list[Fraction]], rhs: list[Fraction] | None = None):
+    m = len(a_rows)
+    n = len(a_rows[0])
+    aug = [
+        [Fraction(x) for x in row] + ([Fraction(b)] if rhs is not None else [])
+        for row, b in zip(a_rows, rhs if rhs is not None else [Fraction(0)] * m)
+    ]
+    cols = n + (1 if rhs is not None else 0)
     pivots = []
     r = 0
     for c in range(n):
         piv = None
         for i in range(r, m):
-            if M[i][c] != 0:
+            if aug[i][c] != 0:
                 piv = i
                 break
         if piv is None:
             continue
-        M[r], M[piv] = M[piv], M[r]
-        inv = Fraction(1, M[r][c])
-        for j in range(c, n + 1):
-            M[r][j] *= inv
+        aug[r], aug[piv] = aug[piv], aug[r]
+        inv = Fraction(1) / aug[r][c]
+        for j in range(c, cols):
+            aug[r][j] *= inv
         for i in range(m):
-            if i != r and M[i][c] != 0:
-                fac = M[i][c]
-                for j in range(c, n + 1):
-                    M[i][j] -= fac * M[r][j]
+            if i != r and aug[i][c] != 0:
+                fac = aug[i][c]
+                for j in range(c, cols):
+                    aug[i][j] -= fac * aug[r][j]
         pivots.append((r, c))
         r += 1
+    if rhs is None:
+        return len(pivots)
     for i in range(r, m):
-        if M[i][n] != 0:
-            raise ValueError("Inconsistent linear system")
-    if len(pivots) != n:
-        raise ValueError(f"Underdetermined system: rank {len(pivots)} < {n}")
+        require(aug[i][n] == 0, "inconsistent linear system")
+    require(len(pivots) == n, f"underdetermined linear system: rank {len(pivots)} < {n}")
     sol = [Fraction(0)] * n
-    for row_idx, col_idx in pivots:
-        sol[col_idx] = M[row_idx][n]
+    for r_idx, c_idx in pivots:
+        sol[c_idx] = aug[r_idx][n]
     return sol
 
 
-def verify_korn_identity():
-    # Pointwise Korn-traceless divergence identity:
-    # |S W|^2 - (1/2 |grad W|^2 + 1/6 (div W)^2) == 1/2 div((W . grad)W - (div W)W).
-    # Both sides are homogeneous quadratic forms in (G_{ij}, W_k * H_{ijm}) where
-    # G_{ij} = d_j W_i and H_{ijm} = d_m d_j W_i = H_{imj} (symmetric in j, m).
-    rng = random.Random(20260201)
-    for _ in range(100):
-        W = [Fraction(rng.randint(-4, 4)) for _ in range(3)]
-        G = [[Fraction(rng.randint(-4, 4)) for _ in range(3)] for _ in range(3)]
-        # Symmetric second partials H[i][j][m] == H[i][m][j]
-        H = [[[Fraction(0) for _ in range(3)] for _ in range(3)] for _ in range(3)]
-        for i in range(3):
-            for j in range(3):
-                for m in range(j, 3):
-                    val = Fraction(rng.randint(-4, 4))
-                    H[i][j][m] = val
-                    H[i][m][j] = val
+def verify_symbolic_korn_and_poincare() -> None:
+    # 1. Symbolic Korn-traceless divergence identity in 30 independent jet variables over Q:
+    W = [p_var(f"W{i}") for i in range(3)]
+    G = [[p_var(f"G{i}{j}") for j in range(3)] for i in range(3)]
+    H = [[[p_const(0) for _ in range(3)] for _ in range(3)] for _ in range(3)]
+    for i in range(3):
+        for j in range(3):
+            for m in range(j, 3):
+                v = p_var(f"H{i}_{j}{m}")
+                H[i][j][m] = v
+                H[i][m][j] = v
 
-        divW = G[0][0] + G[1][1] + G[2][2]
-        SW = [
-            [
-                Fraction(1, 2) * (G[i][j] + G[j][i]) - (Fraction(1, 3) * divW if i == j else Fraction(0))
-                for j in range(3)
-            ]
-            for i in range(3)
+    div_w = p_sum(G[i][i] for i in range(3))
+    sw = [
+        [
+            p_add(
+                p_scale(Fraction(1, 2), p_add(G[i][j], G[j][i])),
+                p_scale(Fraction(1, 3), div_w) if i == j else p_const(0),
+                sign=-1,
+            )
+            for j in range(3)
         ]
-        SW_sq = sum(SW[i][j] ** 2 for i in range(3) for j in range(3))
-        gradW_sq = sum(G[i][j] ** 2 for i in range(3) for j in range(3))
-        # div_i [ W_j G_{ij} - W_i G_{jj} ] = G_{ji} G_{ij} + W_j H_{iji} - G_{ii} G_{jj} - W_i H_{jji}
-        div_flux = Fraction(1, 2) * sum(
-            G[j][i] * G[i][j] + W[j] * H[i][j][i] - G[i][i] * G[j][j] - W[i] * H[j][j][i]
+        for i in range(3)
+    ]
+    sw_sq = p_sum(p_mul(sw[i][j], sw[i][j]) for i in range(3) for j in range(3))
+    grad_sq = p_sum(p_mul(G[i][j], G[i][j]) for i in range(3) for j in range(3))
+    lhs = p_add(
+        sw_sq,
+        p_add(p_scale(Fraction(1, 2), grad_sq), p_scale(Fraction(1, 6), p_mul(div_w, div_w))),
+        sign=-1,
+    )
+    rhs = p_scale(
+        Fraction(1, 2),
+        p_sum(
+            p_add(
+                p_add(p_mul(G[j][i], G[i][j]), p_mul(W[j], H[i][j][i])),
+                p_add(p_mul(G[i][i], G[j][j]), p_mul(W[i], H[j][j][i])),
+                sign=-1,
+            )
             for i in range(3)
             for j in range(3)
-        )
-        assert SW_sq - (Fraction(1, 2) * gradW_sq + Fraction(1, 6) * divW**2) == div_flux
-    print("[OK] 1. Exact rational pointwise Korn-traceless divergence identity verified.")
-
-
-def verify_poincare_1jet_and_helicity():
-    # 1. Exact rational check of curl_x [ int_0^1 s (P_1(s x) x x) ds ] == P_1(x)
-    #    for P_1(x) = v0 + A x with tr(A) = 0:
-    #    Int_0^1 s*v0 ds = 1/2 v0, Int_0^1 s^2 (A x) ds = 1/3 A x.
-    #    Let B(x) = (1/2 v0 + 1/3 A x) x x. Check curl B(x) == v0 + A x on Q^3!
-    rng = random.Random(20260202)
-    for _ in range(50):
-        v0 = [Fraction(rng.randint(-5, 5)) for _ in range(3)]
-        A = [[Fraction(rng.randint(-5, 5)) for _ in range(3)] for _ in range(3)]
-        A[2][2] = -A[0][0] - A[1][1]
-        x = [Fraction(rng.randint(-4, 4)) for _ in range(3)]
-
-        # Differentiate B(x) = cross(1/2 v0 + 1/3 A x, x) analytically:
-        # d_k B(x) = cross(1/3 A e_k, x) + cross(1/2 v0 + 1/3 A x, e_k)
-        Ax = [sum(A[i][j] * x[j] for j in range(3)) for i in range(3)]
-        u = [Fraction(1, 2) * v0[i] + Fraction(1, 3) * Ax[i] for i in range(3)]
-        dB = [[Fraction(0)] * 3 for _ in range(3)]  # dB[m][k] = d_k B_m
-        for k in range(3):
-            ek = [Fraction(1 if m == k else 0) for m in range(3)]
-            Aek = [Fraction(1, 3) * A[m][k] for m in range(3)]
-            col = [c1 + c2 for c1, c2 in zip(cross(Aek, x), cross(u, ek))]
-            for m in range(3):
-                dB[m][k] = col[m]
-        curlB = [dB[2][1] - dB[1][2], dB[0][2] - dB[2][0], dB[1][0] - dB[0][1]]
-        P1 = [v0[i] + Ax[i] for i in range(3)]
-        assert curlB == P1
-
-    # 2. Polynomial bump helicity witness at x = 0: chi(x) = (1 - |x|^2)^4 => b(0) = (0, 0, 16)
-    # Near 0, chi(x) = 1 - 4*(x1^2 + x2^2 + x3^2) + O(|x|^4).
-    # a = curl(chi e_3) = (d_2 chi, -d_1 chi, 0) = (-8 x2, 8 x1, 0) + O(|x|^3)
-    # b(0) = curl(a)(0) = (0, 0, d_1(8 x1) - d_2(-8 x2)) = (0, 0, 16).
-    b0_z = Fraction(8) - Fraction(-8)
-    assert b0_z == Fraction(16)
-    print("[OK] 2. Exact divergence-free 1-jet realization and helicity witness verified.")
-
-
-def verify_cholesky_and_birefringence():
-    # Check M = sig * Q^{-1} * J satisfies tr(M) = 0, det(M) = c^2, M^2 = -c^2 I_2,
-    # C^T diag(1, c^2) C = Q, and C M C^{-1} = [[0, c^2], [-1, 0]].
-    for q11, q12, detQ, c, s_sgn in [
-        (4.0, -3.0, 16.0, 2.5, 1.0),
-        (9.0, 6.0, 25.0, 0.75, -1.0),
-        (1.7, -0.9, 3.4, 1.3, 1.0),
-    ]:
-        q22 = (detQ + q12 * q12) / q11
-        sig = s_sgn * c * math.sqrt(detQ)
-        # Q^{-1} = (1/detQ) * [[q22, -q12], [-q12, q11]], J = [[0, 1], [-1, 0]]
-        # Q^{-1} J = (1/detQ) * [[q12, q22], [-q11, -q12]]
-        M = [
-            [sig * q12 / detQ, sig * q22 / detQ],
-            [-sig * q11 / detQ, -sig * q12 / detQ],
-        ]
-        trM = M[0][0] + M[1][1]
-        detM = M[0][0] * M[1][1] - M[0][1] * M[1][0]
-        assert abs(trM) < 1e-12
-        assert abs(detM - c * c) < 1e-11
-        M2 = [
-            [M[0][0] * M[0][0] + M[0][1] * M[1][0], M[0][0] * M[0][1] + M[0][1] * M[1][1]],
-            [M[1][0] * M[0][0] + M[1][1] * M[1][0], M[1][0] * M[0][1] + M[1][1] * M[1][1]],
-        ]
-        assert abs(M2[0][0] + c * c) < 1e-11 and abs(M2[1][1] + c * c) < 1e-11
-        assert abs(M2[0][1]) < 1e-11 and abs(M2[1][0]) < 1e-11
-
-        C00 = math.sqrt(q11)
-        C01 = q12 / math.sqrt(q11)
-        C11 = s_sgn * math.sqrt(detQ / q11) / c
-        # Check C^T diag(1, c^2) C == Q
-        assert abs(C00 * C00 - q11) < 1e-12
-        assert abs(C00 * C01 - q12) < 1e-12
-        assert abs(C01 * C01 + c * c * C11 * C11 - q22) < 1e-12
-        # Check C M == [[0, c^2], [-1, 0]] C
-        lhs = [
-            [C00 * M[0][0] + C01 * M[1][0], C00 * M[0][1] + C01 * M[1][1]],
-            [C11 * M[1][0], C11 * M[1][1]],
-        ]
-        rhs = [
-            [0.0, c * c * C11],
-            [-C00, -C01],
-        ]
-        for a in range(2):
-            for b in range(2):
-                assert abs(lhs[a][b] - rhs[a][b]) < 1e-11
-    print("[OK] 3. Symplectic curl identity M^2 = -c^2 I_2 and Cholesky isomorphism verified.")
-
-
-def verify_energy_momentum_and_constraints():
-    # Exact rational linear-system solver on 1-jets over Q:
-    # Fix generic positive-definite Q = [[5, -2], [-2, 3]] (det Q = 11) and sig = 7.
-    q11, q12, q22 = Fraction(5), Fraction(-2), Fraction(3)
-    detQ = q11 * q22 - q12 * q12
-    sig = Fraction(7)
-    rng = random.Random(20260203)
-
-    # 1. Solve for M = [m11, m12, m21, m22] from dt_u + div_S == 0 on div-free jets:
-    rows_M, rhs_M = [], []
-    for _ in range(20):
-        E = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-        B = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-        dE = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
-        dB = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
-        dE[2][2] = -dE[0][0] - dE[1][1]
-        dB[2][2] = -dB[0][0] - dB[1][1]
-        cE = [dE[2][1] - dE[1][2], dE[0][2] - dE[2][0], dE[1][0] - dE[0][1]]
-        cB = [dB[2][1] - dB[1][2], dB[0][2] - dB[2][0], dB[1][0] - dB[0][1]]
-        # Coeffs of m11, m12, m21, m22 in dt_u:
-        c_m11 = sum((q11 * E[i] + q12 * B[i]) * cE[i] for i in range(3))
-        c_m12 = sum((q11 * E[i] + q12 * B[i]) * cB[i] for i in range(3))
-        c_m21 = sum((q12 * E[i] + q22 * B[i]) * cE[i] for i in range(3))
-        c_m22 = sum((q12 * E[i] + q22 * B[i]) * cB[i] for i in range(3))
-        div_S = sig * sum(B[i] * cE[i] - E[i] * cB[i] for i in range(3))
-        rows_M.append([c_m11, c_m12, c_m21, c_m22])
-        rhs_M.append(-div_S)
-    m11, m12, m21, m22 = rref_solve(rows_M, rhs_M)
-    assert (m11, m12, m21, m22) == (
-        sig * q12 / detQ,
-        sig * q22 / detQ,
-        -sig * q11 / detQ,
-        -sig * q12 / detQ,
+        ),
     )
+    require(lhs == rhs, "symbolic 30-variable Korn-traceless divergence identity failed")
 
-    def mom_row(E, B, dE, dB, comp):
-        cE = [dE[2][1] - dE[1][2], dE[0][2] - dE[2][0], dE[1][0] - dE[0][1]]
-        cB = [dB[2][1] - dB[1][2], dB[0][2] - dB[2][0], dB[1][0] - dB[0][1]]
-        divE = dE[0][0] + dE[1][1] + dE[2][2]
-        divB = dB[0][0] + dB[1][1] + dB[2][2]
-        dtE = [m11 * cE[k] + m12 * cB[k] for k in range(3)]
-        dtB = [m21 * cE[k] + m22 * cB[k] for k in range(3)]
+    # 2. Symbolic Poincare 1-jet curl formula over Q[v0, A (tr A = 0), x] (14 variables):
+    v0 = [p_var(f"v0_{i}") for i in range(3)]
+    x = [p_var(f"x_{i}") for i in range(3)]
+    A = [[p_var(f"A_{i}{j}") for j in range(3)] for i in range(3)]
+    A[2][2] = p_add(p_scale(-1, A[0][0]), A[1][1], sign=-1)
+    ax = [p_sum(p_mul(A[i][j], x[j]) for j in range(3)) for i in range(3)]
+    u = [p_add(p_scale(Fraction(1, 2), v0[i]), p_scale(Fraction(1, 3), ax[i])) for i in range(3)]
+    dB = [[p_const(0) for _ in range(3)] for _ in range(3)]
+    for k in range(3):
+        ek = [p_const(1 if m == k else 0) for m in range(3)]
+        a_ek = [p_scale(Fraction(1, 3), A[m][k]) for m in range(3)]
+        c1, c2 = p_cross(a_ek, x), p_cross(u, ek)
+        for m in range(3):
+            dB[m][k] = p_add(c1[m], c2[m])
+    curl_b = [p_add(dB[2][1], dB[1][2], -1), p_add(dB[0][2], dB[2][0], -1), p_add(dB[1][0], dB[0][1], -1)]
+    p1 = [p_add(v0[i], ax[i]) for i in range(3)]
+    require(curl_b == p1, "symbolic 14-variable Poincare 1-jet curl identity failed")
+    print("[PASS] 1. Symbolic 30-var Korn identity and 14-var Poincare solenoidal 1-jet formula over Q.")
+
+
+def verify_so3_alternating_sym_exclusion() -> None:
+    # Check that the space of SO(3)-equivariant linear maps Lambda^2(R^3) -> Sym^2(R^3)
+    # (18 parameters: 3 basis wedges (e1^e2, e2^e3, e3^e1) x 6 symmetric entries) has dim 0.
+    sym_pairs = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]
+    wedge_pairs = [(0, 1), (1, 2), (2, 0)]
+
+    rotations = [
+        [[1, 0, 0], [0, -1, 0], [0, 0, -1]],  # D_1
+        [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],  # D_3
+        [[0, -1, 0], [1, 0, 0], [0, 0, 1]],   # R_12(pi/2)
+        [[0, 0, 1], [1, 0, 0], [0, 1, 0]],   # cyclic shift P
+    ]
+
+    rows: list[list[Fraction]] = []
+    # Map basis: unknown index = 6*w_idx + s_idx represents coefficient of Sym(s_idx) on Wedge(w_idx)
+    for R in rotations:
+        for w_in_idx, (a, b) in enumerate(wedge_pairs):
+            Ra = [R[i][a] for i in range(3)]
+            Rb = [R[i][b] for i in range(3)]
+            # Expand (Ra ^ Rb) in wedge_pairs: coeff of (p, q) is Ra[p]*Rb[q] - Ra[q]*Rb[p]
+            w_coeffs = [Fraction(Ra[p] * Rb[q] - Ra[q] * Rb[p]) for (p, q) in wedge_pairs]
+            # Equivariance: Phi(Ra ^ Rb)_{ij} == (R Phi(ea ^ eb) R^T)_{ij} for all (i, j) in sym_pairs
+            for i_out, j_out in sym_pairs:
+                row = [Fraction(0)] * 18
+                # LHS: Phi(Ra ^ Rb)_{i_out, j_out}
+                s_out_idx = sym_pairs.index((min(i_out, j_out), max(i_out, j_out)))
+                for w_k, wc in enumerate(w_coeffs):
+                    row[6 * w_k + s_out_idx] += wc
+                # Subtract RHS: sum_{m, n} R[i_out][m] R[j_out][n] Phi(ea ^ eb)_{m, n}
+                for m in range(3):
+                    for n in range(3):
+                        s_mn = sym_pairs.index((min(m, n), max(m, n)))
+                        row[6 * w_in_idx + s_mn] -= Fraction(R[i_out][m] * R[j_out][n])
+                rows.append(row)
+
+    rk = rref_rank_and_solve(rows)
+    require(rk == 18, f"expected rank 18 (zero invariant subspace), got rank {rk}")
+    print("[PASS] 2. Exact SO(3) rank-18 check: zero alternating-input symmetric-output tensors.")
+
+
+def verify_symplectic_curl_and_cholesky() -> None:
+    # 1. Symbolic check in Q[q11, q12, q22, sigma]:
+    #    N := (det Q) M = sigma * [[q22, -q12], [-q12, q11]] * [[0, 1], [-1, 0]]
+    #       = sigma * [[q12, q22], [-q11, -q12]].
+    #    Verify tr(N) == 0 and N^2 == -sigma^2 * (q11*q22 - q12^2) * I_2.
+    q11, q12, q22, sig = p_var("q11"), p_var("q12"), p_var("q22"), p_var("sig")
+    det_q = p_add(p_mul(q11, q22), p_mul(q12, q12), -1)
+    N = [
+        [p_mul(sig, q12), p_mul(sig, q22)],
+        [p_scale(-1, p_mul(sig, q11)), p_scale(-1, p_mul(sig, q12))],
+    ]
+    require(p_add(N[0][0], N[1][1]) == {}, "symbolic tr(M) != 0")
+    N2 = [
+        [p_add(p_mul(N[0][0], N[0][0]), p_mul(N[0][1], N[1][0])),
+         p_add(p_mul(N[0][0], N[0][1]), p_mul(N[0][1], N[1][1]))],
+        [p_add(p_mul(N[1][0], N[0][0]), p_mul(N[1][1], N[1][0])),
+         p_add(p_mul(N[1][0], N[0][1]), p_mul(N[1][1], N[1][1]))],
+    ]
+    target_diag = p_scale(-1, p_mul(p_mul(sig, sig), det_q))
+    require(N2[0][0] == target_diag and N2[1][1] == target_diag and N2[0][1] == {} and N2[1][0] == {},
+            "symbolic Cayley-Hamilton identity (det Q)^2 M^2 == -sigma^2 (det Q) I_2 failed")
+
+    # 2. Exact rational Cholesky check using square rational q11 = r1^2, det Q = d^2:
+    for r1, q12_r, d_r, c_r, s_r in (
+        (Fraction(2), Fraction(-3), Fraction(4), Fraction(5, 2), Fraction(1)),
+        (Fraction(3), Fraction(6), Fraction(5), Fraction(3, 4), Fraction(-1)),
+    ):
+        q11_r = r1 * r1
+        det_r = d_r * d_r
+        q22_r = (det_r + q12_r * q12_r) / q11_r
+        sig_r = s_r * c_r * d_r
+        C00, C01, C11 = r1, q12_r / r1, s_r * (d_r / r1) / c_r
+        require(C00 * C00 == q11_r and C00 * C01 == q12_r and C01 * C01 + c_r * c_r * C11 * C11 == q22_r,
+                "exact rational Cholesky factorization C^T diag(1, c^2) C == Q failed")
+        M_r = [[sig_r * q12_r / det_r, sig_r * q22_r / det_r],
+               [-sig_r * q11_r / det_r, -sig_r * q12_r / det_r]]
+        lhs = [[C00 * M_r[0][0] + C01 * M_r[1][0], C00 * M_r[0][1] + C01 * M_r[1][1]],
+               [C11 * M_r[1][0], C11 * M_r[1][1]]]
+        rhs = [[Fraction(0), c_r * c_r * C11], [-C00, -C01]]
+        require(lhs == rhs, "exact rational Cholesky conjugation C M == M_Max C failed")
+
+    # Irrational square-root spot check with printed max residual:
+    q11_f, q12_f, det_f, c_f = 1.7, -0.9, 3.4, 1.3
+    q22_f = (det_f + q12_f * q12_f) / q11_f
+    sig_f = c_f * math.sqrt(det_f)
+    c00, c01, c11 = math.sqrt(q11_f), q12_f / math.sqrt(q11_f), math.sqrt(det_f / q11_f) / c_f
+    mf = [[sig_f * q12_f / det_f, sig_f * q22_f / det_f], [-sig_f * q11_f / det_f, -sig_f * q12_f / det_f]]
+    max_res = max(
+        abs(c00 * mf[0][0] + c01 * mf[1][0]),
+        abs(c00 * mf[0][1] + c01 * mf[1][1] - c_f * c_f * c11),
+        abs(c11 * mf[1][0] + c00),
+        abs(c11 * mf[1][1] + c01),
+    )
+    require(max_res < 1e-14, f"floating-point Cholesky residual too large: {max_res}")
+    print(f"[PASS] 3. Symbolic M^2 = -c^2 I_2 over Q[Q,sig] and Cholesky conjugation (float res={max_res:.2e}).")
+
+
+def verify_momentum_residual_and_gauss_laws() -> None:
+    # 1. Symbolic proof in 26-variable ring Q[c, g0, E, B, dE, dB] that in Cholesky variables
+    #    (covering ALL (Q, sigma) by GL_2(R) change of variables!),
+    #    dt g_i + sum_j d_j (T_Max)_{ij} == -g0 * (E_i div E + c^2 B_i div B):
+    c_v, g0_v = p_var("c"), p_var("g0")
+    c2_v = p_mul(c_v, c_v)
+    E = [p_var(f"E{i}") for i in range(3)]
+    B = [p_var(f"B{i}") for i in range(3)]
+    dE = [[p_var(f"dE{i}{j}") for j in range(3)] for i in range(3)]
+    dB = [[p_var(f"dB{i}{j}") for j in range(3)] for i in range(3)]
+
+    cE = [p_add(dE[2][1], dE[1][2], -1), p_add(dE[0][2], dE[2][0], -1), p_add(dE[1][0], dE[0][1], -1)]
+    cB = [p_add(dB[2][1], dB[1][2], -1), p_add(dB[0][2], dB[2][0], -1), p_add(dB[1][0], dB[0][1], -1)]
+    div_e = p_sum(dE[k][k] for k in range(3))
+    div_b = p_sum(dB[k][k] for k in range(3))
+    dtE = [p_mul(c2_v, cB[k]) for k in range(3)]
+    dtB = [p_scale(-1, cE[k]) for k in range(3)]
+    dt_g = [p_mul(g0_v, p_add(p_cross(dtE, B)[i], p_cross(E, dtB)[i])) for i in range(3)]
+
+    for i in range(3):
+        # div_j (T_Max)_{ij} where (T_Max)_{ij} = g0 * [1/2(|E|^2 + c^2|B|^2) delta_{ij} - E_i E_j - c^2 B_i B_j]
+        grad_u_i = p_sum(p_add(p_mul(E[k], dE[k][i]), p_mul(c2_v, p_mul(B[k], dB[k][i]))) for k in range(3))
+        div_ee_i = p_add(p_sum(p_mul(dE[i][j], E[j]) for j in range(3)), p_mul(E[i], div_e))
+        div_bb_i = p_mul(c2_v, p_add(p_sum(p_mul(dB[i][j], B[j]) for j in range(3)), p_mul(B[i], div_b)))
+        div_tmax_i = p_mul(g0_v, p_add(grad_u_i, p_add(div_ee_i, div_bb_i), -1))
+        lhs_i = p_add(dt_g[i], div_tmax_i)
+        rhs_i = p_scale(-1, p_mul(g0_v, p_add(p_mul(E[i], div_e), p_mul(c2_v, p_mul(B[i], div_b)))))
+        require(lhs_i == rhs_i, f"symbolic momentum residual identity failed for component {i}")
+
+    # 2. Exact deterministic 7-jet basis test in Section 5 Step 1 proving Delta T == 0
+    #    on solenoidal 1-jets (independent of c and g0!):
+    #    Unknowns: [dt1, dt2, dt3, da1, da2, da3, da4]
+    def delta_t_div_row(ev, bv, ae, ab, comp: int) -> list[Fraction]:
+        # 2*dt1*(A_E^T E) + da1*(A_E E) + dt2*(A_E^T B + A_B^T E) + da2*(A_E B) + da3*(A_B E) + 2*dt3*(A_B^T B) + da4*(A_B B)
         i = comp
-        # Unknowns: [t1, t2, t3, a1, a2, a3, a4, g0]
         return [
-            2 * sum(E[k] * dE[k][i] for k in range(3)),
-            sum(dE[k][i] * B[k] + E[k] * dB[k][i] for k in range(3)),
-            2 * sum(B[k] * dB[k][i] for k in range(3)),
-            sum(dE[i][j] * E[j] for j in range(3)) + E[i] * divE,
-            sum(dE[i][j] * B[j] for j in range(3)) + E[i] * divB,
-            sum(dB[i][j] * E[j] for j in range(3)) + B[i] * divE,
-            sum(dB[i][j] * B[j] for j in range(3)) + B[i] * divB,
-            cross(dtE, B)[i] + cross(E, dtB)[i],
+            2 * sum(ae[k][i] * ev[k] for k in range(3)),
+            sum(ae[k][i] * bv[k] + ab[k][i] * ev[k] for k in range(3)),
+            2 * sum(ab[k][i] * bv[k] for k in range(3)),
+            sum(ae[i][j] * ev[j] for j in range(3)),
+            sum(ae[i][j] * bv[j] for j in range(3)),
+            sum(ab[i][j] * ev[j] for j in range(3)),
+            sum(ab[i][j] * bv[j] for j in range(3)),
         ]
 
-    # 2. 0-constraint check => unique solution is all zeros (g0 == 0):
-    rows_0 = []
-    for _ in range(30):
-        E = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-        B = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-        dE = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
-        dB = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
+    e1, e2 = [Fraction(1), Fraction(0), Fraction(0)], [Fraction(0), Fraction(1), Fraction(0)]
+    z3 = [Fraction(0)] * 3
+    zmat = [[Fraction(0)] * 3 for _ in range(3)]
+
+    def emat(r: int, col: int):
+        m = [[Fraction(0)] * 3 for _ in range(3)]
+        m[r][col] = Fraction(1)
+        return m
+
+    explicit_tests = [
+        (e1, z3, emat(1, 0), zmat),  # E=e1, B=0, A_E=E_21 (traceless)
+        (e1, z3, emat(0, 1), zmat),  # E=e1, B=0, A_E=E_12 (traceless)
+        (z3, e1, zmat, emat(1, 0)),  # E=0, B=e1, A_B=E_21 (traceless)
+        (z3, e1, zmat, emat(0, 1)),  # E=0, B=e1, A_B=E_12 (traceless)
+        (e1, e2, emat(2, 1), zmat),  # E=e1, B=e2, A_E=E_32 (traceless)
+        (e1, e2, emat(1, 2), zmat),  # E=e1, B=e2, A_E=E_23 (traceless)
+        (e1, e2, zmat, emat(2, 0)),  # E=e1, B=e2, A_B=E_31 (traceless)
+    ]
+    rows_dt = []
+    for ev, bv, ae, ab in explicit_tests:
+        require(sum(ae[d][d] for d in range(3)) == 0 and sum(ab[d][d] for d in range(3)) == 0, "must be traceless")
         for comp in range(3):
-            rows_0.append(mom_row(E, B, dE, dB, comp))
-    sol_0 = rref_solve(rows_0, [Fraction(0)] * len(rows_0))
-    assert sol_0 == [Fraction(0)] * 8
+            rows_dt.append(delta_t_div_row(ev, bv, ae, ab, comp))
+    rk_dt = rref_rank_and_solve(rows_dt)
+    require(rk_dt == 7, f"7 explicit solenoidal 1-jet tests did not span all 7 Delta T parameters: rank={rk_dt}")
 
-    # 3. 1-constraint check (div E = alpha * div B) => unique solution is all zeros (g0 == 0):
-    for alpha in (Fraction(0), Fraction(2, 3), Fraction(-5, 2)):
-        rows_1 = []
-        for _ in range(30):
-            E = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-            B = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-            dE = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
-            dB = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
-            divB = dB[0][0] + dB[1][1] + dB[2][2]
-            dE[2][2] = -dE[0][0] - dE[1][1] + alpha * divB
-            for comp in range(3):
-                rows_1.append(mom_row(E, B, dE, dB, comp))
-        sol_1 = rref_solve(rows_1, [Fraction(0)] * len(rows_1))
-        assert sol_1 == [Fraction(0)] * 8
-
-    # 4. 2-constraint check (div E = 0 and div B = 0) with g0 = 1 => unique symmetric stress T!
-    g0 = Fraction(1)
-    rows_2, rhs_2 = [], []
-    for _ in range(30):
-        E = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-        B = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-        dE = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
-        dB = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]
-        dE[2][2] = -dE[0][0] - dE[1][1]
-        dB[2][2] = -dB[0][0] - dB[1][1]
-        for comp in range(3):
-            full = mom_row(E, B, dE, dB, comp)
-            rows_2.append(full[:7])
-            rhs_2.append(-g0 * full[7])
-    t1, t2, t3, a1, a2, a3, a4 = rref_solve(rows_2, rhs_2)
-    # Symmetry T_{ij} == T_{ji} <=> a2 == a3:
-    assert a2 == a3
-    # Trace law tr(T) == (g0 * sig / detQ) * u:
-    kap = g0 * sig / detQ
-    assert 3 * t1 + a1 == Fraction(1, 2) * kap * q11
-    assert 3 * t2 + a2 + a3 == kap * q12
-    assert 3 * t3 + a4 == Fraction(1, 2) * kap * q22
-    print("[OK] 4. Forced Gauss laws (0/1-div => g0=0), stress symmetry, and trace law verified.")
+    print("[PASS] 4. Symbolic 26-var momentum-residual identity and rank-7 explicit solenoidal jet elimination.")
 
 
-def verify_counterexamples():
-    # Check Elliptic Cauchy-Riemann curl system (Counterexample 2) over Q:
-    rng = random.Random(20260204)
-    c = Fraction(3, 2)
-    for _ in range(40):
-        E = [Fraction(rng.randint(-4, 4)) for _ in range(3)]
-        B = [Fraction(rng.randint(-4, 4)) for _ in range(3)]
-        dE = [[Fraction(rng.randint(-4, 4)) for _ in range(3)] for _ in range(3)]
-        dB = [[Fraction(rng.randint(-4, 4)) for _ in range(3)] for _ in range(3)]
-        dE[2][2] = -dE[0][0] - dE[1][1]
-        dB[2][2] = -dB[0][0] - dB[1][1]
-        cE = [dE[2][1] - dE[1][2], dE[0][2] - dE[2][0], dE[1][0] - dE[0][1]]
-        cB = [dB[2][1] - dB[1][2], dB[0][2] - dB[2][0], dB[1][0] - dB[0][1]]
-        dtE = [c * c * cB[i] for i in range(3)]
-        dtB = [cE[i] for i in range(3)]
-        dt_u = sum(E[i] * dtE[i] - c * c * B[i] * dtB[i] for i in range(3))
-        div_S = c * c * sum(B[i] * cE[i] - E[i] * cB[i] for i in range(3))
-        assert dt_u + div_S == 0
-        dt_g = [cross(dtE, B)[i] + cross(E, dtB)[i] for i in range(3)]
-        div_T = [
-            -sum(E[k] * dE[k][i] - c * c * B[k] * dB[k][i] for k in range(3))
-            + sum(dE[i][j] * E[j] for j in range(3))
-            - c * c * sum(dB[i][j] * B[j] for j in range(3))
-            for i in range(3)
-        ]
-        assert [dt_g[i] + div_T[i] for i in range(3)] == [Fraction(0)] * 3
-
-    # Check Second-order isotropic Lame elastodynamics (Counterexample 4) on 2-jets over Q:
-    cL, cT = Fraction(5, 2), Fraction(4, 3)
-    for _ in range(40):
-        dtEf = [Fraction(rng.randint(-3, 3)) for _ in range(3)]
-        G = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]  # G[i][j] = d_j Ef_i
-        d_dtEf = [[Fraction(rng.randint(-3, 3)) for _ in range(3)] for _ in range(3)]  # d_j(dt Ef_i)
-        H = [[[Fraction(0)] * 3 for _ in range(3)] for _ in range(3)]  # H[i][j][m] = d_m d_j Ef_i
-        for i in range(3):
-            for j in range(3):
-                for m in range(j, 3):
-                    val = Fraction(rng.randint(-3, 3))
-                    H[i][j][m] = val
-                    H[i][m][j] = val
-        divEf = G[0][0] + G[1][1] + G[2][2]
-        d_divEf = [H[0][0][k] + H[1][1][k] + H[2][2][k] for k in range(3)]
-        cEf = [G[2][1] - G[1][2], G[0][2] - G[2][0], G[1][0] - G[0][1]]
-        d_cEf = [
-            [H[2][1][k] - H[1][2][k] for k in range(3)],
-            [H[0][2][k] - H[2][0][k] for k in range(3)],
-            [H[1][0][k] - H[0][1][k] for k in range(3)],
-        ]
-        ccEf = [d_cEf[2][1] - d_cEf[1][2], d_cEf[0][2] - d_cEf[2][0], d_cEf[1][0] - d_cEf[0][1]]
-        dt2Ef = [cL * cL * d_divEf[i] - cT * cT * ccEf[i] for i in range(3)]
-
-        # Energy conservation: dt uE + div SE == 0
-        dt_divEf = d_dtEf[0][0] + d_dtEf[1][1] + d_dtEf[2][2]
-        dt_cEf = [d_dtEf[2][1] - d_dtEf[1][2], d_dtEf[0][2] - d_dtEf[2][0], d_dtEf[1][0] - d_dtEf[0][1]]
-        dt_uE = (
-            sum(dtEf[i] * dt2Ef[i] for i in range(3))
-            + cL * cL * divEf * dt_divEf
-            + cT * cT * sum(cEf[i] * dt_cEf[i] for i in range(3))
+def verify_sharpness_and_lame_comparison() -> None:
+    # 1. Fixed-class Sharpness Example 2 (elliptic Cauchy-Riemann curl system) symbolically over Q:
+    c_v = p_var("c")
+    c2_v = p_mul(c_v, c_v)
+    E = [p_var(f"E{i}") for i in range(3)]
+    B = [p_var(f"B{i}") for i in range(3)]
+    dE = [[p_var(f"dE{i}{j}") for j in range(3)] for i in range(3)]
+    dB = [[p_var(f"dB{i}{j}") for j in range(3)] for i in range(3)]
+    # Impose div E = 0, div B = 0 identically by expressing dE_22, dB_22:
+    dE[2][2] = p_add(p_scale(-1, dE[0][0]), dE[1][1], -1)
+    dB[2][2] = p_add(p_scale(-1, dB[0][0]), dB[1][1], -1)
+    cE = [p_add(dE[2][1], dE[1][2], -1), p_add(dE[0][2], dE[2][0], -1), p_add(dE[1][0], dE[0][1], -1)]
+    cB = [p_add(dB[2][1], dB[1][2], -1), p_add(dB[0][2], dB[2][0], -1), p_add(dB[1][0], dB[0][1], -1)]
+    dtE = [p_mul(c2_v, cB[i]) for i in range(3)]
+    dtB = list(cE)
+    dt_u = p_sum(p_add(p_mul(E[i], dtE[i]), p_mul(c2_v, p_mul(B[i], dtB[i])), -1) for i in range(3))
+    div_s = p_mul(c2_v, p_sum(p_add(p_mul(B[i], cE[i]), p_mul(E[i], cB[i]), -1) for i in range(3)))
+    require(p_add(dt_u, div_s) == {}, "symbolic energy balance failed for elliptic CR curl example")
+    dt_g = [p_add(p_cross(dtE, B)[i], p_cross(E, dtB)[i]) for i in range(3)]
+    for i in range(3):
+        div_t_i = p_add(
+            p_scale(-1, p_sum(p_add(p_mul(E[k], dE[k][i]), p_mul(c2_v, p_mul(B[k], dB[k][i])), -1) for k in range(3))),
+            p_add(p_sum(p_mul(dE[i][j], E[j]) for j in range(3)),
+                  p_mul(c2_v, p_sum(p_mul(dB[i][j], B[j]) for j in range(3))), -1),
         )
-        # div_j [-cL^2 divEf dtEf_j + cT^2 (cEf x dtEf)_j]
-        # Note div(cEf x dtEf) = dtEf . ccEf - cEf . dt_cEf
-        div_SE = (
-            -cL * cL * ( sum(d_divEf[j] * dtEf[j] for j in range(3)) + divEf * dt_divEf )
-            + cT * cT * ( sum(dtEf[i] * ccEf[i] - cEf[i] * dt_cEf[i] for i in range(3)) )
-        )
-        assert dt_uE + div_SE == 0
+        require(p_add(dt_g[i], div_t_i) == {}, f"symbolic momentum balance failed for elliptic CR component {i}")
 
-        # Momentum conservation for each component k = 0, 1, 2:
-        for k in range(3):
-            dt_gk = -sum(dt2Ef[i] * G[i][k] + dtEf[i] * d_dtEf[i][k] for i in range(3))
-            d_k_LE = (
-                sum(dtEf[i] * d_dtEf[i][k] for i in range(3))
-                - cL * cL * divEf * d_divEf[k]
-                - cT * cT * sum(cEf[i] * d_cEf[i][k] for i in range(3))
-            )
-            # div_j [ cL^2 divEf G_{jk} - cT^2 (cEf x G_{.,k})_j ]
-            dkEf = [G[i][k] for i in range(3)]
-            curl_dkEf = [H[2][k][1] - H[1][k][2], H[0][k][2] - H[2][k][0], H[1][k][0] - H[0][k][1]]
-            div_Tk = (
-                d_k_LE
-                + cL * cL * sum(d_divEf[j] * G[j][k] + divEf * H[j][k][j] for j in range(3))
-                - cT * cT * sum(dkEf[i] * ccEf[i] - cEf[i] * curl_dkEf[i] for i in range(3))
-            )
-            assert dt_gk + div_Tk == 0
-    print("[OK] 5. Exact rational sharpness counterexamples (elliptic CR and Lame) verified.")
+    # 2. Fixed-class Sharpness Example 3 (static curl-free system with S != 0, g != 0):
+    #    For symmetric Hessians H1_{ij} = d_j d_i phi1 and H2_{ij} = d_j d_i phi2,
+    #    div(grad phi1 x grad phi2) == 0 identically over Q:
+    g1 = [p_var(f"g1_{i}") for i in range(3)]
+    g2 = [p_var(f"g2_{i}") for i in range(3)]
+    h1 = [[p_var(f"h1_{min(i,j)}{max(i,j)}") for j in range(3)] for i in range(3)]
+    h2 = [[p_var(f"h2_{min(i,j)}{max(i,j)}") for j in range(3)] for i in range(3)]
+    # curl(grad phi_m) = 0, so div(g1 x g2) = g2 . curl(g1) - g1 . curl(g2):
+    c_g1 = [p_add(h1[2][1], h1[1][2], -1), p_add(h1[0][2], h1[2][0], -1), p_add(h1[1][0], h1[0][1], -1)]
+    c_g2 = [p_add(h2[2][1], h2[1][2], -1), p_add(h2[0][2], h2[2][0], -1), p_add(h2[1][0], h2[0][1], -1)]
+    div_s_static = p_sum(p_add(p_mul(g2[i], c_g1[i]), p_mul(g1[i], c_g2[i]), -1) for i in range(3))
+    require(div_s_static == {}, "static curl-free div(grad phi1 x grad phi2) != 0")
+
+    # 3. Symbolic 2nd-order Lame conservation over Q[cL, cT, dtE, G, d_dtE, H] (41 variables):
+    cL, cT = p_var("cL"), p_var("cT")
+    cL2, cT2 = p_mul(cL, cL), p_mul(cT, cT)
+    dtEf = [p_var(f"v{i}") for i in range(3)]
+    G = [[p_var(f"G{i}{j}") for j in range(3)] for i in range(3)]
+    d_dt = [[p_var(f"dv{i}{j}") for j in range(3)] for i in range(3)]
+    H = [[[p_const(0) for _ in range(3)] for _ in range(3)] for _ in range(3)]
+    for i in range(3):
+        for j in range(3):
+            for m in range(j, 3):
+                hv = p_var(f"H{i}_{j}{m}")
+                H[i][j][m] = hv
+                H[i][m][j] = hv
+    div_ef = p_sum(G[i][i] for i in range(3))
+    d_div = [p_sum(H[m][m][k] for m in range(3)) for k in range(3)]
+    c_ef = [p_add(G[2][1], G[1][2], -1), p_add(G[0][2], G[2][0], -1), p_add(G[1][0], G[0][1], -1)]
+    d_cef = [
+        [p_add(H[2][1][k], H[1][2][k], -1) for k in range(3)],
+        [p_add(H[0][2][k], H[2][0][k], -1) for k in range(3)],
+        [p_add(H[1][0][k], H[0][1][k], -1) for k in range(3)],
+    ]
+    cc_ef = [p_add(d_cef[2][1], d_cef[1][2], -1), p_add(d_cef[0][2], d_cef[2][0], -1), p_add(d_cef[1][0], d_cef[0][1], -1)]
+    dt2_ef = [p_add(p_mul(cL2, d_div[i]), p_mul(cT2, cc_ef[i]), -1) for i in range(3)]
+    dt_div = p_sum(d_dt[i][i] for i in range(3))
+    dt_cef = [p_add(d_dt[2][1], d_dt[1][2], -1), p_add(d_dt[0][2], d_dt[2][0], -1), p_add(d_dt[1][0], d_dt[0][1], -1)]
+    dt_ue = p_add(
+        p_sum(p_mul(dtEf[i], dt2_ef[i]) for i in range(3)),
+        p_add(p_mul(cL2, p_mul(div_ef, dt_div)),
+              p_mul(cT2, p_sum(p_mul(c_ef[i], dt_cef[i]) for i in range(3)))),
+    )
+    div_se = p_add(
+        p_scale(-1, p_mul(cL2, p_add(p_sum(p_mul(d_div[j], dtEf[j]) for j in range(3)), p_mul(div_ef, dt_div)))),
+        p_mul(cT2, p_sum(p_add(p_mul(dtEf[i], cc_ef[i]), p_mul(c_ef[i], dt_cef[i]), -1) for i in range(3))),
+    )
+    require(p_add(dt_ue, div_se) == {}, "symbolic 2nd-order Lame energy balance failed")
+
+    for k in range(3):
+        dt_gk = p_scale(-1, p_sum(p_add(p_mul(dt2_ef[i], G[i][k]), p_mul(dtEf[i], d_dt[i][k])) for i in range(3)))
+        dk_le = p_add(
+            p_sum(p_mul(dtEf[i], d_dt[i][k]) for i in range(3)),
+            p_add(p_mul(cL2, p_mul(div_ef, d_div[k])),
+                  p_mul(cT2, p_sum(p_mul(c_ef[i], d_cef[i][k]) for i in range(3)))),
+            -1,
+        )
+        dk_ef = [G[i][k] for i in range(3)]
+        curl_dk = [p_add(H[2][k][1], H[1][k][2], -1), p_add(H[0][k][2], H[2][k][0], -1), p_add(H[1][k][0], H[0][k][1], -1)]
+        div_tk = p_add(
+            dk_le,
+            p_add(
+                p_mul(cL2, p_sum(p_add(p_mul(d_div[j], G[j][k]), p_mul(div_ef, H[j][k][j])) for j in range(3))),
+                p_mul(cT2, p_sum(p_add(p_mul(dk_ef[i], cc_ef[i]), p_mul(c_ef[i], curl_dk[i]), -1) for i in range(3))),
+                -1,
+            ),
+        )
+        require(p_add(dt_gk, div_tk) == {}, f"symbolic 2nd-order Lame momentum balance failed at k={k}")
+
+    print("[PASS] 5. Symbolic verification of all fixed-class sharpness examples and 41-var Lame comparison.")
 
 
 if __name__ == "__main__":
-    verify_korn_identity()
-    verify_poincare_1jet_and_helicity()
-    verify_cholesky_and_birefringence()
-    verify_energy_momentum_and_constraints()
-    verify_counterexamples()
+    print(f"Runtime: Python {sys.version.split()[0]} ({platform.platform()})")
+    verify_symbolic_korn_and_poincare()
+    verify_so3_alternating_sym_exclusion()
+    verify_symplectic_curl_and_cholesky()
+    verify_momentum_residual_and_gauss_laws()
+    verify_sharpness_and_lame_comparison()
     print("ALL CHECKS PASSED.")

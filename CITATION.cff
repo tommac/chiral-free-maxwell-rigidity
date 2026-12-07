@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite the paper."
 title: "Why vacuum electrodynamics is transverse and non-birefringent: a first-order PDE rigidity theorem from Euclidean energy–momentum conservation"
-version: "1.0.0"
+version: "2.0.0"
 repository-code: "https://github.com/tommac/chiral-free-maxwell-rigidity"
 license: CC-BY-4.0
 authors:
   - family-names: "Maciejewski"
     given-names: "Tom"
     orcid: "https://orcid.org/0009-0004-5702-5302"
-doi: "10.5281/zenodo.24902767"
+doi: "10.5281/zenodo.24954994"
 keywords:
   - "Maxwell's equations"
   - "symmetric hyperbolic systems"
@@ -26,4 +26,4 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0004-5702-5302"
   year: 2026
   notes: "Preprint"
-  doi: "10.5281/zenodo.24902767"
+  doi: "10.5281/zenodo.24954994"
